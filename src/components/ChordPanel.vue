@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
+import MiniFretboard from './MiniFretboard.vue'
 import {
   NOTES, STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
   SCALES, SCALE_CATEGORIES, MODE_LABELS, CADENCE_GENRES, CADENCE_PATTERNS, getCadenceChord,
@@ -37,15 +38,38 @@ const props = defineProps({
   scaleCategory: { type: String, default: 'all' },
 })
 
-const sectionOpen = ref({ selection: true, visualisation: true, outils: true })
+const sectionOpen = ref({ selection: true, visualisation: true, outils: true, aide: false })
 
 function toggleSection(name) {
   sectionOpen.value[name] = !sectionOpen.value[name]
 }
 
 const isChordMode = computed(() =>
-  props.selectedCategory !== 'diatonic' && props.selectedCategory !== 'harmonization' && props.selectedCategory !== 'cadences'
+  props.selectedCategory !== 'diatonic' && props.selectedCategory !== 'harmonization' && props.selectedCategory !== 'cadences' && props.selectedCategory !== 'board'
 )
+
+const STORAGE_KEY = 'fretboarder-favorites'
+const favorites = ref(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'))
+
+function addFavorite(key, suffix) {
+  if (favorites.value.some(f => f.key === key && f.suffix === suffix)) return
+  favorites.value.push({ id: Date.now(), key, suffix })
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites.value))
+}
+
+function removeFavorite(id) {
+  favorites.value = favorites.value.filter(f => f.id !== id)
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites.value))
+}
+
+function clearBoard() {
+  favorites.value = []
+  localStorage.removeItem(STORAGE_KEY)
+}
+
+function printBoard() {
+  window.print()
+}
 
 const emit = defineEmits([
   'select-category',
@@ -78,6 +102,7 @@ const categoryLabels = {
   diatonic: 'Variante gammes',
   harmonization: 'Harmonisation',
   cadences: 'Cadences',
+  board: 'Board',
 }
 
 const themeLabels = {
@@ -86,10 +111,10 @@ const themeLabels = {
   metal: 'Métal',
 }
 
-const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonization', 'cadences']
+const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonization', 'cadences', 'board']
 
 const suffixes = computed(() => {
-  if (props.selectedCategory === 'diatonic' || props.selectedCategory === 'harmonization') return []
+  if (props.selectedCategory === 'diatonic' || props.selectedCategory === 'harmonization' || props.selectedCategory === 'board') return []
   return getSuffixesByCategory(props.selectedCategory, props.selectedKey)
 })
 
@@ -317,6 +342,12 @@ function handleViewMode(mode) {
             </button>
           </div>
         </div>
+
+        <div v-if="totalVoicings > 0" class="panel__section">
+          <button class="panel__board-btn" @click="addFavorite(props.selectedKey, props.selectedSuffix)">
+            ☆ Ajouter au board
+          </button>
+        </div>
       </div>
     </div>
 
@@ -458,8 +489,57 @@ function handleViewMode(mode) {
       </div>
     </div>
 
+    <!-- ============ BOARD ============ -->
+    <div class="panel__accordion" v-if="selectedCategory === 'board'">
+      <div class="panel__acc-hd panel__acc-hd--open">
+        <span class="panel__acc-ico">📋</span> Board
+        <span class="panel__acc-fl on">▶</span>
+      </div>
+      <div class="panel__acc-bd">
+        <div class="panel__section">
+          <div class="panel__board-actions">
+            <span class="panel__label">{{ favorites.length }} accord{{ favorites.length > 1 ? 's' : '' }}</span>
+            <button
+              v-if="favorites.length"
+              class="panel__key"
+              @click="printBoard"
+            >🖨️ Imprimer</button>
+            <button
+              v-if="favorites.length"
+              class="panel__key"
+              @click="clearBoard"
+            >🗑️ Tout effacer</button>
+          </div>
+        </div>
+
+        <div v-if="!favorites.length" class="panel__board-empty">
+          Aucun accord sauvegardé. Utilisez <strong>☆ Ajouter au board</strong> depuis la sélection.
+        </div>
+
+        <div v-else class="panel__board-grid">
+          <div
+            v-for="fav in favorites"
+            :key="fav.id"
+            class="panel__board-card"
+          >
+            <div class="panel__board-card-hd">
+              <span class="panel__board-card-name">{{ fav.key }}{{ fav.suffix === 'major' ? '' : ' ' + fav.suffix }}</span>
+              <button
+                class="panel__board-card-del"
+                @click="removeFavorite(fav.id)"
+              >✕</button>
+            </div>
+            <MiniFretboard
+              :chord-key="fav.key"
+              :chord-suffix="fav.suffix"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ============ AFFICHAGE ============ -->
-    <div class="panel__accordion" v-if="selectedCategory !== 'cadences'">
+    <div class="panel__accordion" v-if="selectedCategory !== 'cadences' && selectedCategory !== 'board'">
       <div class="panel__acc-hd" @click="toggleSection('visualisation')">
         <span class="panel__acc-ico">🎨</span> Affichage
         <span class="panel__acc-fl" :class="{ on: sectionOpen.visualisation }">▶</span>
@@ -563,6 +643,54 @@ function handleViewMode(mode) {
             >CAGED</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ============ AIDE ============ -->
+    <div class="panel__accordion">
+      <div class="panel__acc-hd" @click="toggleSection('aide')">
+        <span class="panel__acc-ico">❓</span> Aide
+        <span class="panel__acc-fl" :class="{ on: sectionOpen.aide }">▶</span>
+      </div>
+      <div class="panel__acc-bd" v-show="sectionOpen.aide">
+        <details class="panel__help-details">
+          <summary class="panel__help-summary">🎼 Harmonisation</summary>
+          <p class="panel__help-text">
+            L'harmonisation construit les accords de chaque degré d'une gamme en empilant des tierces.
+            La vue <strong>Harmonisation</strong> affiche les 7 degrés avec leurs accords diatoniques
+            (triades ou tétrades selon le filtre d'intervalles).
+          </p>
+          <button class="panel__key" @click="emit('select-category', 'harmonization')">
+            → Voir l'harmonisation
+          </button>
+        </details>
+
+        <details class="panel__help-details">
+          <summary class="panel__help-summary">🔄 Substitution</summary>
+          <p class="panel__help-text">
+            La substitution remplace un accord par un autre de fonction similaire&nbsp;:
+          </p>
+          <ul class="panel__help-list">
+            <li><strong>Parallèle</strong>&nbsp;: même fondamentale, qualité différente (C ↔ Cm, C7 ↔ Cm7b5)</li>
+            <li><strong>Relatif</strong>&nbsp;: relatif mineur (C → Am) ou majeur (Am → C)</li>
+            <li><strong>Tritonique</strong>&nbsp;: pour les dominantes 7 (G7 ↔ Db7)</li>
+          </ul>
+          <p class="panel__help-text">
+            Les substitutions disponibles s'affichent sous l'accord sélectionné.
+          </p>
+        </details>
+
+        <details class="panel__help-details">
+          <summary class="panel__help-summary">🎸 Cadences</summary>
+          <p class="panel__help-text">
+            Une cadence est une progression d'accords qui structure un morceau.
+            L'onglet <strong>Cadences</strong> propose plus de 30 motifs répartis par genre
+            (classique, jazz, pop, blues, rock, funk, gospel…).
+          </p>
+          <button class="panel__key" @click="emit('select-category', 'cadences')">
+            → Voir les cadences
+          </button>
+        </details>
       </div>
     </div>
 
@@ -928,5 +1056,144 @@ function handleViewMode(mode) {
 .panel__sub-type {
   font-size: 9px;
   opacity: 0.7;
+}
+
+/* Board */
+
+.panel__board-btn {
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed var(--border-color, #555);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #aaa);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.panel__board-btn:hover {
+  border-color: var(--suffix-active, #6366f1);
+  color: var(--text-primary, #ddd);
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.panel__board-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel__board-actions .panel__label {
+  margin-right: auto;
+}
+
+.panel__board-empty {
+  font-size: 12px;
+  color: var(--text-secondary, #666);
+  padding: 14px 0;
+  line-height: 1.6;
+}
+
+.panel__board-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.panel__board-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 6px;
+  border-radius: 8px;
+  background: var(--bg-tertiary, #1e1e2a);
+  border: 1px solid var(--border-color, #333);
+  min-width: 100px;
+}
+
+.panel__board-card-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.panel__board-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #ccc);
+}
+
+.panel__board-card-del {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-secondary, #666);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.panel__board-card-del:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+/* Aide */
+
+.panel__help-details {
+  margin-bottom: 8px;
+  border: 1px solid var(--border-color, #333);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.panel__help-summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #ccc);
+  background: var(--bg-tertiary, #1e1e2a);
+  user-select: none;
+}
+
+.panel__help-summary:hover {
+  background: var(--bg-hover, #2a2a3e);
+}
+
+.panel__help-text {
+  padding: 6px 10px 4px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary, #999);
+}
+
+.panel__help-list {
+  margin: 4px 0;
+  padding: 0 10px 4px 24px;
+  font-size: 12px;
+  color: var(--text-secondary, #999);
+  line-height: 1.6;
+}
+
+.panel__help-details .panel__key {
+  margin: 4px 10px 8px;
+}
+
+@media print {
+  .panel__categories,
+  .panel__toolbar,
+  .panel__accordion:not(:has(.panel__board-grid)) {
+    display: none !important;
+  }
+  .panel__board-card {
+    break-inside: avoid;
+  }
 }
 </style>
