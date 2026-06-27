@@ -53,10 +53,7 @@ function textPos(r, i) {
   return { x: r * Math.cos(a), y: r * Math.sin(a) }
 }
 
-function textAngle(i) {
-  const a = ((i * 30 - 90) % 360 + 360) % 360
-  return a > 90 && a < 270 ? a + 180 : a
-}
+
 </script>
 
 <template>
@@ -80,7 +77,6 @@ function textAngle(i) {
       <text
         :x="textPos(RINGS[0].label, s - 1).x"
         :y="textPos(RINGS[0].label, s - 1).y"
-        :transform="`rotate(${textAngle(s - 1)}, ${textPos(RINGS[0].label, s - 1).x}, ${textPos(RINGS[0].label, s - 1).y})`"
         text-anchor="middle" dominant-baseline="central"
         font-size="22" font-weight="700" fill="#fff"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -91,7 +87,6 @@ function textAngle(i) {
       <text
         :x="textPos(RINGS[1].label, s - 1).x"
         :y="textPos(RINGS[1].label, s - 1).y"
-        :transform="`rotate(${textAngle(s - 1)}, ${textPos(RINGS[1].label, s - 1).x}, ${textPos(RINGS[1].label, s - 1).y})`"
         text-anchor="middle" dominant-baseline="central"
         font-size="14" font-weight="600" fill="rgba(255,255,255,0.85)"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -102,7 +97,6 @@ function textAngle(i) {
       <text
         :x="textPos(RINGS[2].label, s - 1).x"
         :y="textPos(RINGS[2].label, s - 1).y"
-        :transform="`rotate(${textAngle(s - 1)}, ${textPos(RINGS[2].label, s - 1).x}, ${textPos(RINGS[2].label, s - 1).y})`"
         text-anchor="middle" dominant-baseline="central"
         font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -121,7 +115,6 @@ function textAngle(i) {
       <text
         :x="textPos(RINGS[4].label, s - 1).x"
         :y="textPos(RINGS[4].label, s - 1).y"
-        :transform="`rotate(${textAngle(s - 1)}, ${textPos(RINGS[4].label, s - 1).x}, ${textPos(RINGS[4].label, s - 1).y})`"
         text-anchor="middle" dominant-baseline="central"
         font-size="10" font-weight="700" fill="#444"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
