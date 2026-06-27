@@ -3,45 +3,46 @@ const R = 300
 
 const MAJOR_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F']
 
-const MINOR_KEYS = ['Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm']
+const MODES = [
+  { name: 'Ionien', abbr: 'Ion', shift: 0 },
+  { name: 'Dorien', abbr: 'Dor', shift: 2 },
+  { name: 'Phrygien', abbr: 'Phr', shift: 4 },
+  { name: 'Lydien', abbr: 'Lyd', shift: 11 },
+  { name: 'Mixolydien', abbr: 'Mix', shift: 1 },
+  { name: 'Éolien', abbr: 'Aeo', shift: 3 },
+  { name: 'Locrien', abbr: 'Loc', shift: 5 },
+]
 
-const DIM_CHORDS = ['Bdim', 'F#dim', 'C#dim', 'G#dim', 'D#dim', 'A#dim', 'Fdim', 'Cdim', 'Gdim', 'Ddim', 'Adim', 'Edim']
+function modeNotes(i) {
+  return MODES.map(m => MAJOR_KEYS[(i + m.shift) % 12])
+}
 
-const R1 = [250, 300]
-const R2 = [200, 250]
-const R3 = [150, 200]
-const R4 = [100, 150]
-const R5 = [50, 100]
-const RC = 50
+const RINGS = [
+  { inner: 255, outer: 300, label: 278, fontSize: 20, subSize: 7 },
+  { inner: 215, outer: 255, label: 235, fontSize: 14, subSize: 6 },
+  { inner: 180, outer: 215, label: 197, fontSize: 12, subSize: 6 },
+  { inner: 145, outer: 180, label: 162, fontSize: 11, subSize: 5.5 },
+  { inner: 110, outer: 145, label: 127, fontSize: 10, subSize: 5.5 },
+  { inner: 75, outer: 110, label: 92, fontSize: 9, subSize: 5 },
+  { inner: 40, outer: 75, label: 57, fontSize: 8, subSize: 5 },
+]
 
-const STAFF_RADII = [108, 117, 125, 133, 142]
-
-const ROMANS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
-
-const RING1_COLORS = [
+const BASE = [
   '#FFD700', '#66BB6A', '#26C6DA', '#42A5F5', '#78909C', '#BDBDBD',
   '#AB47BC', '#8D6E63', '#EF5350', '#FF7043', '#FFA726', '#FFCA28',
 ]
-
-const RING2_COLORS = [
-  '#C8B100', '#388E3C', '#0097A7', '#1976D2', '#546E7A', '#9E9E9E',
-  '#7B1FA2', '#5D4037', '#C62828', '#D84315', '#EF6C00', '#F9A825',
+const DIM = [
+  1.0, 0.82, 0.70, 0.58, 0.46, 0.34, 0.22,
 ]
-
-const RING3_COLORS = [
-  '#BDB76B', '#2E7D32', '#00838F', '#1565C0', '#455A64', '#757575',
-  '#6A1B9A', '#4E342E', '#B71C1C', '#BF360C', '#E65100', '#F57F17',
-]
-
-const RING4_COLORS = [
-  '#A9A041', '#256D27', '#00695C', '#0D47A1', '#37474F', '#616161',
-  '#4A148C', '#3E2723', '#8E0000', '#992200', '#B84C00', '#C67600',
-]
-
-const RING5_COLORS = [
-  '#FFF8E1', '#E8F5E9', '#E0F7FA', '#E3F2FD', '#ECEFF1', '#F5F5F5',
-  '#F3E5F5', '#EFEBE9', '#FFEBEE', '#FBE9E7', '#FFF3E0', '#FFF8E1',
-]
+const COLORS = DIM.map((d, ri) =>
+  BASE.map(c => {
+    const r = parseInt(c.slice(1, 3), 16)
+    const g = parseInt(c.slice(3, 5), 16)
+    const b = parseInt(c.slice(5, 7), 16)
+    const mix = (v) => Math.round(v * d + 255 * (1 - d))
+    return `rgb(${mix(r)},${mix(g)},${mix(b)})`
+  })
+)
 
 function sector(innerR, outerR, startDeg, endDeg) {
   const s = (startDeg * Math.PI) / 180
@@ -58,145 +59,121 @@ function sector(innerR, outerR, startDeg, endDeg) {
 }
 
 function textPos(r, i) {
-  const a = ((i * 30 + 15 - 90) * Math.PI) / 180
+  const a = ((i * 30 - 90) * Math.PI) / 180
   return { x: r * Math.cos(a), y: r * Math.sin(a) }
 }
 
 function textAngle(i) {
-  const a = ((i * 30 + 15 - 90) % 360 + 360) % 360
+  const a = ((i * 30 - 90) % 360 + 360) % 360
   return a > 90 && a < 270 ? a + 180 : a
 }
-
-const noteHeads = [
-  [0, 2], [1, 2], [2, 3], [3, 1], [4, 1], [5, 2],
-  [6, 3], [7, 0], [8, 1], [9, 2], [10, 3], [11, 0],
-]
 </script>
 
 <template>
-  <svg
-    :viewBox="`-${R} -${R} ${2 * R} ${2 * R}`"
-    class="circle-of-fifths"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <g v-for="(key, i) in MAJOR_KEYS" :key="'rings-' + key" :transform="`rotate(${i * 30 - 90})`">
-      <path :d="sector(R1[0], R1[1], -15, 15)" :fill="RING1_COLORS[i]" stroke="rgba(255,255,255,0.5)" stroke-width="1" />
-      <path :d="sector(R2[0], R2[1], -15, 15)" :fill="RING2_COLORS[i]" stroke="rgba(255,255,255,0.5)" stroke-width="1" />
-      <path :d="sector(R3[0], R3[1], -15, 15)" :fill="RING3_COLORS[i]" stroke="rgba(255,255,255,0.5)" stroke-width="1" />
-      <path :d="sector(R4[0], R4[1], -15, 15)" :fill="RING4_COLORS[i]" stroke="rgba(255,255,255,0.3)" stroke-width="0.5" />
-      <path :d="sector(R5[0], R5[1], -15, 15)" :fill="RING5_COLORS[i]" stroke="rgba(255,255,255,0.5)" stroke-width="1" />
-    </g>
-
-    <g v-for="(key, i) in MAJOR_KEYS" :key="'staff-' + key">
-      <template v-if="noteHeads[i]">
-        <circle
-          :cx="(R4[0] + 20 + noteHeads[i][1] * 8) * Math.cos(((i * 30 + 15 - 90) * Math.PI) / 180)"
-          :cy="(R4[0] + 20 + noteHeads[i][1] * 8) * Math.sin(((i * 30 + 15 - 90) * Math.PI) / 180)"
-          r="3.5"
-          fill="#222"
+  <div class="circle-wrapper">
+    <svg
+      :viewBox="`-${R} -${R} ${2 * R} ${2 * R}`"
+      class="circle-of-fifths"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g v-for="s in 12" :key="'rings-' + s" :transform="`rotate(${s * 30 - 90})`">
+        <path
+          v-for="(ring, ri) in RINGS"
+          :key="'r' + ri"
+          :d="sector(ring.inner, ring.outer, -15, 15)"
+          :fill="COLORS[ri][s - 1]"
+          stroke="rgba(255,255,255,0.45)"
+          stroke-width="0.8"
         />
-      </template>
-    </g>
+      </g>
 
-    <g v-for="(key, i) in MAJOR_KEYS" :key="'t1-' + key">
-      <text
-        v-bind="textPos(275, i)"
-        :transform="`rotate(${textAngle(i)}, ${textPos(275, i).x}, ${textPos(275, i).y})`"
-        text-anchor="middle"
-        dominant-baseline="central"
-        class="ring1-text"
-      >{{ key }}</text>
-    </g>
+      <g v-for="s in 12" :key="'notes-' + s">
+        <template v-for="(note, ni) in modeNotes(s - 1)" :key="'n' + ni">
+          <text
+            :x="textPos(RINGS[ni].label, s - 1).x"
+            :y="textPos(RINGS[ni].label, s - 1).y - 5"
+            :transform="`rotate(${textAngle(s - 1)}, ${textPos(RINGS[ni].label, s - 1).x}, ${textPos(RINGS[ni].label, s - 1).y - 5})`"
+            text-anchor="middle"
+            dominant-baseline="central"
+            :font-size="RINGS[ni].fontSize"
+            font-weight="700"
+            :fill="ni < 3 ? '#fff' : 'rgba(255,255,255,0.85)'"
+            font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+          >{{ note }}</text>
+          <text
+            :x="textPos(RINGS[ni].label, s - 1).x"
+            :y="textPos(RINGS[ni].label, s - 1).y + 7"
+            :transform="`rotate(${textAngle(s - 1)}, ${textPos(RINGS[ni].label, s - 1).x}, ${textPos(RINGS[ni].label, s - 1).y + 7})`"
+            text-anchor="middle"
+            dominant-baseline="central"
+            :font-size="RINGS[ni].subSize"
+            font-weight="500"
+            :fill="ni < 3 ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.6)'"
+            font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+          >{{ MODES[ni].abbr }}</text>
+        </template>
+      </g>
 
-    <g v-for="(key, i) in MAJOR_KEYS" :key="'t2-' + key">
-      <text
-        v-bind="textPos(225, i)"
-        :transform="`rotate(${textAngle(i)}, ${textPos(225, i).x}, ${textPos(225, i).y})`"
-        text-anchor="middle"
-        dominant-baseline="central"
-        class="ring2-text"
-      >{{ MINOR_KEYS[i] }}</text>
-    </g>
+      <circle cx="0" cy="0" r="40" fill="#f5f0e8" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />
 
-    <g v-for="(key, i) in MAJOR_KEYS" :key="'t3-' + key">
-      <text
-        v-bind="textPos(175, i)"
-        :transform="`rotate(${textAngle(i)}, ${textPos(175, i).x}, ${textPos(175, i).y})`"
-        text-anchor="middle"
-        dominant-baseline="central"
-        class="ring3-text"
-      >{{ DIM_CHORDS[i] }}</text>
-    </g>
+      <text x="0" y="-10" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="1.5">CIRCLE</text>
+      <text x="0" y="4" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="1.5">OF FIFTHS</text>
+      <text x="0" y="18" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="400" fill="#888" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="0.5">Harmonious Guide</text>
+    </svg>
 
-    <g v-for="(key, i) in MAJOR_KEYS" :key="'t5-' + key">
-      <text
-        v-bind="textPos(75, i)"
-        :transform="`rotate(${textAngle(i)}, ${textPos(75, i).x}, ${textPos(75, i).y})`"
-        text-anchor="middle"
-        dominant-baseline="central"
-        class="ring5-text"
-      >{{ ROMANS[i % 7] }}</text>
-    </g>
-
-    <circle cx="0" cy="0" :r="RC" fill="#f5f0e8" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />
-
-    <text x="0" y="-14" text-anchor="middle" dominant-baseline="central" class="center-title">CIRCLE</text>
-    <text x="0" y="4" text-anchor="middle" dominant-baseline="central" class="center-title">OF FIFTHS</text>
-    <text x="0" y="22" text-anchor="middle" dominant-baseline="central" class="center-subtitle">Harmonious Guide</text>
-  </svg>
+    <div class="mode-legend">
+      <span v-for="(m, i) in MODES" :key="m.name" class="mode-legend__item">
+        <span
+          class="mode-legend__swatch"
+          :style="{ background: COLORS[i][0] }"
+        ></span>
+        <span class="mode-legend__label">{{ m.name }}</span>
+      </span>
+    </div>
+  </div>
 </template>
 
 <style scoped>
+.circle-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
 .circle-of-fifths {
   display: block;
   width: 100%;
-  max-width: 600px;
+  max-width: 580px;
   height: auto;
-  margin: 0 auto;
 }
 
-.ring1-text {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  font-size: 22px;
-  font-weight: 700;
-  fill: #fff;
-  letter-spacing: 0.5px;
+.mode-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--bg-tertiary, #1e1e2a);
 }
 
-.ring2-text {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  fill: rgba(255, 255, 255, 0.85);
+.mode-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.ring3-text {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  fill: rgba(255, 255, 255, 0.75);
+.mode-legend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
 }
 
-.ring5-text {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+.mode-legend__label {
   font-size: 11px;
-  font-weight: 700;
-  fill: #555;
-}
-
-.center-title {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  fill: #333;
-  letter-spacing: 2px;
-}
-
-.center-subtitle {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  font-size: 8px;
-  font-weight: 400;
-  fill: #888;
-  letter-spacing: 1px;
+  color: var(--text-secondary, #aaa);
+  font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
 }
 </style>

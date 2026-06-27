@@ -50,6 +50,7 @@ function selectCategory(category) {
     intervalFilter.value = 'triad'
     return
   }
+  intervalFilter.value = 'all'
   viewMode.value = 'position'
   const suffixes = getSuffixesByCategory(category, selectedKey.value)
   if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
