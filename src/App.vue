@@ -9,18 +9,39 @@ import { STRING_SETS, CADENCE_PATTERNS, getCadenceChord, detectCAGEDShape, NOTES
 
 const { getPositions, getSuffixesByCategory, getDiatonicChords } = useChordData()
 
-const selectedKey = ref('C')
+const PREF_KEY = 'fretboarder-prefs'
+
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {} } catch { return {} }
+}
+
+function savePrefs() {
+  localStorage.setItem(PREF_KEY, JSON.stringify({
+    theme: theme.value,
+    displayMode: displayMode.value,
+    viewMode: viewMode.value,
+    intervalFilter: intervalFilter.value,
+    stringSetId: stringSetId.value,
+    scaleType: scaleType.value,
+    selectedKey: selectedKey.value,
+    cagedEnabled: cagedEnabled.value,
+  }))
+}
+
+const prefs = loadPrefs()
+
+const selectedKey = ref(prefs.selectedKey || 'C')
 const selectedCategory = ref('simple')
 const selectedSuffix = ref('major')
-const scaleType = ref('major')
+const scaleType = ref(prefs.scaleType || 'major')
 const currentVoicingIndex = ref(0)
 const selectedDiatonicChordIndex = ref(0)
-const theme = ref('dark')
-const displayMode = ref('note')
-const viewMode = ref('position')
-const intervalFilter = ref('all')
-const stringSetId = ref('all')
-const cagedEnabled = ref(false)
+const theme = ref(prefs.theme || 'dark')
+const displayMode = ref(prefs.displayMode || 'note')
+const viewMode = ref(prefs.viewMode || 'position')
+const intervalFilter = ref(prefs.intervalFilter || 'all')
+const stringSetId = ref(prefs.stringSetId || 'all')
+const cagedEnabled = ref(prefs.cagedEnabled || false)
 const cagedShape = computed(() => {
   if (!cagedEnabled.value || !currentPosition.value) return null
   const rootIdx = NOTES.indexOf(selectedKey.value)
@@ -161,6 +182,12 @@ watch(selectedCategory, () => {
     }
   }
 })
+
+watch(
+  [theme, displayMode, viewMode, intervalFilter, stringSetId, scaleType, selectedKey, cagedEnabled],
+  savePrefs,
+  { immediate: false }
+)
 </script>
 
 <template>

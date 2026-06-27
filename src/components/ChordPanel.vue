@@ -38,7 +38,7 @@ const props = defineProps({
   scaleCategory: { type: String, default: 'all' },
 })
 
-const sectionOpen = ref({ selection: true, visualisation: true, outils: true, aide: false })
+const sectionOpen = ref({ selection: false, visualisation: false, outils: false, aide: false })
 
 function toggleSection(name) {
   sectionOpen.value[name] = !sectionOpen.value[name]
