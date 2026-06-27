@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import FretboardNote from './FretboardNote.vue'
 import {
   INSTRUMENTS,
@@ -51,7 +51,22 @@ const containerRef = ref(null)
 const fretPositions = computed(() => computeFretPositions())
 
 const totalWidth = computed(() => fretPositions.value[NB_FRETS])
-const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 60)
+const containerWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
+function updateContainerWidth() {
+  if (containerRef.value?.parentElement) {
+    containerWidth.value = containerRef.value.parentElement.clientWidth
+  }
+}
+const viewportWidth = computed(() => {
+  const w = fretPositions.value[VISIBLE_FRETS] + 60
+  return Math.min(w, Math.max(containerWidth.value - 24, 240))
+})
+
+onMounted(() => {
+  updateContainerWidth()
+  window.addEventListener('resize', updateContainerWidth)
+})
+onUnmounted(() => window.removeEventListener('resize', updateContainerWidth))
 
 const effectiveStringSet = computed(() => props.stringSet.filter(s => s < strCount.value))
 
