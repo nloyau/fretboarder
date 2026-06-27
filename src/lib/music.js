@@ -121,3 +121,43 @@ export function filterIntervalsByMode(intervals, mode) {
   }
   return [...keep[mode]].sort()
 }
+
+export const CAGED_SHAPES = ['C', 'A', 'G', 'E', 'D']
+
+const CAGED_ROOT_PATTERNS = {
+  C: [1, 4],
+  A: [2, 4],
+  G: [0, 2, 5],
+  E: [0, 3, 5],
+  D: [1, 3],
+}
+
+export function detectCAGEDShape(position, rootIndex) {
+  if (!position) return null
+  const { frets, baseFret } = position
+  const rootDisplay = []
+
+  for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
+    const fret = frets[dbIdx]
+    if (fret < 0) continue
+    const noteIdx = fret === 0
+      ? getNoteIndex(dbIdx, 0)
+      : getNoteIndex(dbIdx, baseFret + fret - 1)
+    if (noteIdx === rootIndex) {
+      rootDisplay.push(5 - dbIdx)
+    }
+  }
+
+  rootDisplay.sort((a, b) => a - b)
+  const key = rootDisplay.join(',')
+
+  const patternMap = {
+    '1,4': 'C',
+    '2,4': 'A',
+    '0,2,5': 'G',
+    '0,3,5': 'E',
+    '1,3': 'D',
+  }
+
+  return patternMap[key] || null
+}

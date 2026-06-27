@@ -23,6 +23,7 @@ const props = defineProps({
   viewMode: { type: String, default: 'position' },
   intervalFilter: { type: String, default: 'all' },
   stringSetId: { type: String, default: 'all' },
+  cagedEnabled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -38,6 +39,7 @@ const emit = defineEmits([
   'update:interval-filter',
   'update:string-set-id',
   'update:scale-type',
+  'update:caged-enabled',
 ])
 
 const categoryLabels = {
@@ -310,6 +312,16 @@ function handleViewMode(mode) {
             @click="emit('update:string-set-id', ss.id)"
           >
             {{ ss.label }}
+          </button>
+        </div>
+
+        <div class="panel__control-group">
+          <button
+            class="panel__ctrl-btn"
+            :class="{ 'panel__ctrl-btn--active': cagedEnabled }"
+            @click="emit('update:caged-enabled', !cagedEnabled)"
+          >
+            CAGED
           </button>
         </div>
       </div>

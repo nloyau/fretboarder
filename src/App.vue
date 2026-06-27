@@ -19,6 +19,7 @@ const displayMode = ref('note')
 const viewMode = ref('position')
 const intervalFilter = ref('all')
 const stringSetId = ref('all')
+const cagedEnabled = ref(false)
 
 const positions = computed(() => {
   return getPositions(selectedKey.value, selectedSuffix.value)
@@ -106,6 +107,7 @@ watch(selectedCategory, () => {
           :view-mode="effectiveViewMode"
           :interval-filter="intervalFilter"
           :string-set-id="stringSetId"
+          :caged-enabled="cagedEnabled"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"
@@ -118,6 +120,7 @@ watch(selectedCategory, () => {
           @update:interval-filter="intervalFilter = $event"
           @update:string-set-id="stringSetId = $event"
           @update:scale-type="scaleType = $event"
+          @update:caged-enabled="cagedEnabled = $event"
         />
       </section>
       <section class="app-fretboard">
@@ -138,6 +141,7 @@ watch(selectedCategory, () => {
           :view-mode="effectiveViewMode"
           :interval-filter="intervalFilter"
           :string-set="stringSet"
+          :caged-enabled="cagedEnabled"
         />
       </section>
     </main>

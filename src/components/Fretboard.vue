@@ -7,6 +7,7 @@ import {
   getIntervalColor,
   getChordIntervals,
   filterIntervalsByMode,
+  detectCAGEDShape,
   NOTES,
   ROMAN_NUMERALS,
   DEGREE_COLORS,
@@ -24,6 +25,7 @@ const props = defineProps({
   viewMode: { type: String, default: 'position' },
   intervalFilter: { type: String, default: 'all' },
   stringSet: { type: Array, default: () => [0, 1, 2, 3, 4, 5] },
+  cagedEnabled: { type: Boolean, default: false },
 })
 
 const NB_FRETS = 22
@@ -45,6 +47,11 @@ const totalWidth = computed(() => fretPositions.value[NB_FRETS])
 const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 60)
 
 const rootIndex = computed(() => props.chordKey ? NOTES.indexOf(props.chordKey) : -1)
+
+const cagedShape = computed(() => {
+  if (!props.cagedEnabled || !props.position) return null
+  return detectCAGEDShape(props.position, rootIndex.value)
+})
 
 const allowedIntervals = computed(() => {
   const all = getChordIntervals(props.chordSuffix)
@@ -223,6 +230,13 @@ watch(() => props.position, () => {
         <div class="fretboard__nut"></div>
 
         <div
+          v-if="cagedShape && viewMode === 'position'"
+          class="fretboard__caged-label"
+        >
+          Forme {{ cagedShape }}
+        </div>
+
+        <div
           v-for="f in NB_FRETS"
           :key="'fl-' + f"
           class="fretboard__fret-line"
@@ -339,6 +353,20 @@ watch(() => props.position, () => {
   position: absolute;
   z-index: 10;
   pointer-events: none;
+}
+
+.fretboard__caged-label {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  padding: 4px 10px;
+  background: var(--tab-active, #3b82f6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 4px;
+  z-index: 20;
+  letter-spacing: 0.5px;
 }
 
 .fretboard__barre {
