@@ -126,6 +126,12 @@ function selectSubstitution(key, suffix) {
   currentVoicingIndex.value = 0
 }
 
+function selectFavorite(key, suffix) {
+  selectedKey.value = key
+  selectedSuffix.value = suffix
+  currentVoicingIndex.value = 0
+}
+
 function selectCadence(id, chordIdx) {
   cadenceId.value = id
   cadenceChordIndex.value = chordIdx ?? 0
@@ -207,6 +213,7 @@ watch(selectedCategory, () => {
           @prev-cadence-chord="prevCadenceChord"
           @next-cadence-chord="nextCadenceChord"
           @select-substitution="selectSubstitution"
+          @select-favorite="selectFavorite"
         />
       </section>
       <section class="app-fretboard">

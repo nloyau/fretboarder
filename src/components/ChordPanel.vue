@@ -48,13 +48,26 @@ const isChordMode = computed(() =>
   props.selectedCategory !== 'diatonic' && props.selectedCategory !== 'harmonization' && props.selectedCategory !== 'cadences' && props.selectedCategory !== 'board'
 )
 
+const notification = ref('')
+let notifTimer = null
+
+function notify(msg) {
+  notification.value = msg
+  clearTimeout(notifTimer)
+  notifTimer = setTimeout(() => { notification.value = '' }, 2200)
+}
+
 const STORAGE_KEY = 'fretboarder-favorites'
 const favorites = ref(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'))
 
 function addFavorite(key, suffix) {
-  if (favorites.value.some(f => f.key === key && f.suffix === suffix)) return
+  if (favorites.value.some(f => f.key === key && f.suffix === suffix)) {
+    notify('Déjà dans le board')
+    return
+  }
   favorites.value.push({ id: Date.now(), key, suffix })
   localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites.value))
+  notify('✓ Ajouté au board')
 }
 
 function removeFavorite(id) {
@@ -69,6 +82,10 @@ function clearBoard() {
 
 function printBoard() {
   window.print()
+}
+
+function selectFavorite(key, suffix) {
+  emit('select-favorite', key, suffix)
 }
 
 const emit = defineEmits([
@@ -93,6 +110,7 @@ const emit = defineEmits([
   'prev-cadence-chord',
   'next-cadence-chord',
   'select-substitution',
+  'select-favorite',
 ])
 
 const categoryLabels = {
@@ -521,12 +539,13 @@ function handleViewMode(mode) {
             v-for="fav in favorites"
             :key="fav.id"
             class="panel__board-card"
+            @click="selectFavorite(fav.key, fav.suffix)"
           >
             <div class="panel__board-card-hd">
               <span class="panel__board-card-name">{{ fav.key }}{{ fav.suffix === 'major' ? '' : ' ' + fav.suffix }}</span>
               <button
                 class="panel__board-card-del"
-                @click="removeFavorite(fav.id)"
+                @click.stop="removeFavorite(fav.id)"
               >✕</button>
             </div>
             <MiniFretboard
@@ -693,6 +712,11 @@ function handleViewMode(mode) {
         </details>
       </div>
     </div>
+
+    <!-- Toast -->
+    <Transition name="toast">
+      <div v-if="notification" class="panel__toast">{{ notification }}</div>
+    </Transition>
 
   </div>
 </template>
@@ -1111,6 +1135,12 @@ function handleViewMode(mode) {
   background: var(--bg-tertiary, #1e1e2a);
   border: 1px solid var(--border-color, #333);
   min-width: 100px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.panel__board-card:hover {
+  border-color: var(--suffix-active, #6366f1);
 }
 
 .panel__board-card-hd {
@@ -1186,6 +1216,27 @@ function handleViewMode(mode) {
   margin: 4px 10px 8px;
 }
 
+.panel__toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 8px;
+  background: #22c55e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 1000;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+
+.toast-enter-active { transition: all 0.25s ease-out; }
+.toast-leave-active { transition: all 0.2s ease-in; }
+.toast-enter-from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+.toast-leave-to { opacity: 0; transform: translateX(-50%) translateY(8px); }
+
 @media print {
   .panel__categories,
   .panel__toolbar,
@@ -1194,6 +1245,7 @@ function handleViewMode(mode) {
   }
   .panel__board-card {
     break-inside: avoid;
+    cursor: default;
   }
 }
 </style>
