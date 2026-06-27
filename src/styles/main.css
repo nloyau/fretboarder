@@ -154,17 +154,33 @@ button {
   .panel__categories,
   .panel__toolbar,
   .panel__accordion:not(:has(.panel__board-grid)),
-  .panel__toast {
+  .panel__toast,
+  .panel__acc-hd,
+  .panel__board-actions,
+  .panel__board-empty {
     display: none !important;
+  }
+
+  .panel__board-grid {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
   }
 
   .panel__board-card {
     break-inside: avoid;
     cursor: default;
+    background: #f5f5f5 !important;
+    border: 1px solid #ccc !important;
   }
 
   .panel__board-card:hover {
-    border-color: #333 !important;
+    border-color: #ccc !important;
+  }
+
+  .panel__board-card-name {
+    color: #000 !important;
   }
 
   body {
