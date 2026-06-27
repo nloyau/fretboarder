@@ -1,15 +1,17 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import Fretboard from './components/Fretboard.vue'
+import HarmonizationView from './components/HarmonizationView.vue'
 import ChordPanel from './components/ChordPanel.vue'
 import { useChordData } from './composables/useChordData'
 import { STRING_SETS } from './lib/music'
 
-const { getPositions, getSuffixesByCategory } = useChordData()
+const { getPositions, getSuffixesByCategory, getDiatonicChords } = useChordData()
 
 const selectedKey = ref('C')
 const selectedCategory = ref('simple')
 const selectedSuffix = ref('major')
+const scaleType = ref('major')
 const currentVoicingIndex = ref(0)
 const selectedDiatonicChordIndex = ref(0)
 const theme = ref('dark')
@@ -42,7 +44,6 @@ function selectCategory(category) {
   selectedCategory.value = category
   currentVoicingIndex.value = 0
   if (category === 'harmonization') {
-    viewMode.value = 'harmonization'
     intervalFilter.value = 'triad'
     return
   }
@@ -96,6 +97,7 @@ watch(selectedCategory, () => {
           :selected-key="selectedKey"
           :selected-category="selectedCategory"
           :selected-suffix="selectedSuffix"
+          :scale-type="scaleType"
           :current-voicing-index="currentVoicingIndex"
           :total-voicings="positions.length"
           :selected-diatonic-chord-index="selectedDiatonicChordIndex"
@@ -115,10 +117,20 @@ watch(selectedCategory, () => {
           @update:view-mode="viewMode = $event"
           @update:interval-filter="intervalFilter = $event"
           @update:string-set-id="stringSetId = $event"
+          @update:scale-type="scaleType = $event"
         />
       </section>
       <section class="app-fretboard">
+        <HarmonizationView
+          v-if="selectedCategory === 'harmonization'"
+          :selected-key="selectedKey"
+          :scale-type="scaleType"
+          :display-mode="displayMode"
+          :interval-filter="intervalFilter"
+          :string-set="stringSet"
+        />
         <Fretboard
+          v-else
           :chord-key="selectedKey"
           :chord-suffix="selectedSuffix"
           :position="currentPosition"

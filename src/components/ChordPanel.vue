@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
-import { STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS } from '../lib/music'
+import { STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES } from '../lib/music'
 
 const {
   categories,
@@ -14,6 +14,7 @@ const props = defineProps({
   selectedKey: { type: String, default: 'C' },
   selectedCategory: { type: String, default: 'simple' },
   selectedSuffix: { type: String, default: 'major' },
+  scaleType: { type: String, default: 'major' },
   currentVoicingIndex: { type: Number, default: 0 },
   totalVoicings: { type: Number, default: 0 },
   selectedDiatonicChordIndex: { type: Number, default: 0 },
@@ -36,6 +37,7 @@ const emit = defineEmits([
   'update:view-mode',
   'update:interval-filter',
   'update:string-set-id',
+  'update:scale-type',
 ])
 
 const categoryLabels = {
@@ -61,7 +63,7 @@ const suffixes = computed(() => {
 
 const diatonicChords = computed(() => {
   if (props.selectedCategory !== 'diatonic') return []
-  return getDiatonicChords(props.selectedKey)
+  return getDiatonicChords(props.selectedKey, props.scaleType)
 })
 
 const voicingLabel = computed(() => {
@@ -77,14 +79,24 @@ const chordName = computed(() => {
 
 const degreeLegend = computed(() => {
   if (props.selectedCategory !== 'harmonization') return []
-  const chords = getDiatonicChords(props.selectedKey)
+  const chords = getDiatonicChords(props.selectedKey, props.scaleType)
   return chords.map((chord, i) => ({
-    roman: ROMAN_NUMERALS[i],
+    roman: chord.roman,
     color: DEGREE_COLORS[i],
     label: `${chord.key}${chord.suffix === 'major' ? '' : ' ' + chord.suffix}`,
     hasPositions: chord.hasPositions,
   }))
 })
+
+const scaleTypeKeys = Object.keys(SCALE_TYPES)
+
+function handleViewMode(mode) {
+  if (props.selectedCategory === 'harmonization') {
+    emit('update:view-mode', mode + '-harmonization')
+  } else {
+    emit('update:view-mode', mode)
+  }
+}
 </script>
 
 <template>
@@ -124,7 +136,7 @@ const degreeLegend = computed(() => {
       </div>
     </div>
 
-    <template v-if="selectedCategory === 'diatonic'">
+    <template v-if="selectedCategory === 'diatonic' || selectedCategory === 'harmonization'">
       <div class="panel__section">
         <div class="panel__label">Gamme</div>
         <div class="panel__keys">
@@ -140,6 +152,23 @@ const degreeLegend = computed(() => {
         </div>
       </div>
 
+      <div class="panel__section">
+        <div class="panel__label">Type de gamme</div>
+        <div class="panel__keys">
+          <button
+            v-for="stKey in scaleTypeKeys"
+            :key="stKey"
+            class="panel__key"
+            :class="{ 'panel__key--active': scaleType === stKey }"
+            @click="emit('update:scale-type', stKey)"
+          >
+            {{ SCALE_TYPES[stKey].name }}
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <template v-if="selectedCategory === 'diatonic'">
       <div class="panel__section">
         <div class="panel__label">Accords diatoniques</div>
         <div class="panel__diatonic">
@@ -161,22 +190,7 @@ const degreeLegend = computed(() => {
       </div>
     </template>
 
-    <template v-else-if="selectedCategory === 'harmonization'">
-      <div class="panel__section">
-        <div class="panel__label">Gamme</div>
-        <div class="panel__keys">
-          <button
-            v-for="note in keys"
-            :key="note"
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedKey === note }"
-            @click="emit('select-key', note)"
-          >
-            {{ note }}
-          </button>
-        </div>
-      </div>
-
+    <template v-if="selectedCategory === 'harmonization'">
       <div class="panel__section">
         <div class="panel__label">Degrés — {{ selectedKey }}</div>
         <div class="panel__legend">
@@ -194,7 +208,7 @@ const degreeLegend = computed(() => {
       </div>
     </template>
 
-    <template v-else>
+    <template v-if="selectedCategory !== 'diatonic' && selectedCategory !== 'harmonization'">
       <div class="panel__section">
         <div class="panel__label">Tonalité</div>
         <div class="panel__keys">
@@ -263,7 +277,7 @@ const degreeLegend = computed(() => {
           </button>
         </div>
 
-        <div v-if="viewMode !== 'position' || selectedCategory === 'harmonization'" class="panel__control-group">
+        <div class="panel__control-group">
           <button
             class="panel__ctrl-btn"
             :class="{ 'panel__ctrl-btn--active': intervalFilter === 'triad' }"
@@ -287,7 +301,7 @@ const degreeLegend = computed(() => {
           </button>
         </div>
 
-        <div v-if="viewMode !== 'position' || selectedCategory === 'harmonization'" class="panel__control-group">
+        <div class="panel__control-group">
           <button
             v-for="ss in STRING_SETS"
             :key="ss.id"

@@ -46,6 +46,11 @@ const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 60)
 
 const rootIndex = computed(() => props.chordKey ? NOTES.indexOf(props.chordKey) : -1)
 
+const allowedIntervals = computed(() => {
+  const all = getChordIntervals(props.chordSuffix)
+  return filterIntervalsByMode(all, props.intervalFilter)
+})
+
 const positionNotes = computed(() => {
   if (!props.position) return []
   const items = []
@@ -64,6 +69,7 @@ const positionNotes = computed(() => {
     } else if (fret === 0) {
       const noteIdx = getNoteIndex(i, 0)
       const interval = (noteIdx - rootIndex.value + 12) % 12
+      if (props.intervalFilter !== 'all' && !allowedIntervals.value.includes(interval)) continue
       const label = props.displayMode === 'function'
         ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
@@ -76,6 +82,7 @@ const positionNotes = computed(() => {
       const x = getNoteX(fretPositions.value, actualFret)
       const noteIdx = getNoteIndex(i, actualFret)
       const interval = (noteIdx - rootIndex.value + 12) % 12
+      if (props.intervalFilter !== 'all' && !allowedIntervals.value.includes(interval)) continue
       const label = props.displayMode === 'function'
         ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]

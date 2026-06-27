@@ -2,28 +2,39 @@ export const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#'
 
 export const STANDARD_TUNING = [4, 9, 2, 7, 11, 4]
 
-export const DIATONIC_QUALITIES = ['major', 'minor', 'minor', 'major', 'major', 'minor', 'dim']
-
-export const DIATONIC_INTERVALS = [0, 2, 4, 5, 7, 9, 11]
-
 export const ROMAN_NUMERALS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
 
 export const INTERVAL_NAMES = ['R', 'm2', 'M2', 'm3', 'M3', 'P4', 'd5', 'P5', 'm6', 'M6', 'm7', 'M7']
 
 export const INTERVAL_COLORS = [
-  '#ef4444',
-  '#f87171',
-  '#b91c1c',
-  '#93c5fd',
-  '#1d4ed8',
-  '#fb923c',
-  '#a78bfa',
-  '#7e22ce',
-  '#fbcfe8',
-  '#db2777',
-  '#86efac',
-  '#16a34a',
+  '#ef4444', '#f87171', '#b91c1c', '#93c5fd', '#1d4ed8', '#fb923c',
+  '#a78bfa', '#7e22ce', '#fbcfe8', '#db2777', '#86efac', '#16a34a',
 ]
+
+export const DEGREE_COLORS = [
+  '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6366f1', '#a855f7',
+]
+
+export const SCALE_TYPES = {
+  major: {
+    name: 'Majeure',
+    intervals: [0, 2, 4, 5, 7, 9, 11],
+    qualities: ['major', 'minor', 'minor', 'major', 'major', 'minor', 'dim'],
+    roman: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'],
+  },
+  'natural-minor': {
+    name: 'Mineure naturelle',
+    intervals: [0, 2, 3, 5, 7, 8, 10],
+    qualities: ['minor', 'dim', 'major', 'minor', 'minor', 'major', 'major'],
+    roman: ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII'],
+  },
+  'harmonic-minor': {
+    name: 'Mineure harmonique',
+    intervals: [0, 2, 3, 5, 7, 8, 11],
+    qualities: ['minor', 'dim', 'aug', 'minor', 'major', 'major', 'dim'],
+    roman: ['i', 'ii°', 'III+', 'iv', 'V', 'VI', 'vii°'],
+  },
+}
 
 export const CHORD_PATTERNS = {
   major: [0, 4, 7],
@@ -99,16 +110,6 @@ export function getIntervalColor(interval) {
 export function getChordIntervals(suffix) {
   return CHORD_PATTERNS[suffix] || [0, 4, 7]
 }
-
-export const DEGREE_COLORS = [
-  '#ef4444',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#3b82f6',
-  '#6366f1',
-  '#a855f7',
-]
 
 export function filterIntervalsByMode(intervals, mode) {
   if (mode === 'all') return [...intervals]

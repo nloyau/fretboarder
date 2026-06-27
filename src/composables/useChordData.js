@@ -1,5 +1,5 @@
 import guitarData from '@tombatossals/chords-db/lib/guitar.json'
-import { NOTES, DIATONIC_QUALITIES, DIATONIC_INTERVALS, ROMAN_NUMERALS } from '../lib/music'
+import { NOTES, SCALE_TYPES, ROMAN_NUMERALS } from '../lib/music'
 
 const KEY_MAP = { 'C#': 'Csharp', 'F#': 'Fsharp' }
 
@@ -36,16 +36,17 @@ export function useChordData() {
     return suffixes.filter(s => hasChord(key, s))
   }
 
-  function getDiatonicChords(key) {
+  function getDiatonicChords(key, scaleType) {
+    const type = SCALE_TYPES[scaleType] || SCALE_TYPES.major
     const rootIndex = NOTES.indexOf(key)
-    return DIATONIC_INTERVALS.map((interval, i) => {
+    return type.intervals.map((interval, i) => {
       const noteIndex = (rootIndex + interval) % 12
       const note = NOTES[noteIndex]
-      const quality = DIATONIC_QUALITIES[i]
+      const quality = type.qualities[i]
       return {
         key: note,
         suffix: quality,
-        roman: ROMAN_NUMERALS[i],
+        roman: type.roman[i],
         hasPositions: hasChord(note, quality),
       }
     })
