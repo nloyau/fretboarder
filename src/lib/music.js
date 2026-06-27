@@ -4,6 +4,8 @@ export const STANDARD_TUNING = [4, 9, 2, 7, 11, 4]
 
 export const ROMAN_NUMERALS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
 
+export const DIATONIC_INTERVALS = [0, 2, 4, 5, 7, 9, 11]
+
 export const INTERVAL_NAMES = ['R', 'm2', 'M2', 'm3', 'M3', 'P4', 'd5', 'P5', 'm6', 'M6', 'm7', 'M7']
 
 export const INTERVAL_COLORS = [
@@ -14,6 +16,78 @@ export const INTERVAL_COLORS = [
 export const DEGREE_COLORS = [
   '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6366f1', '#a855f7',
 ]
+
+export const MODE_INTERVALS = {
+  ionian: [0, 2, 4, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  aeolian: [0, 2, 3, 5, 7, 8, 10],
+  locrian: [0, 1, 3, 5, 6, 8, 10],
+}
+
+export const MODE_LABELS = {
+  ionian: 'Ionien',
+  dorian: 'Dorien',
+  phrygian: 'Phrygien',
+  lydian: 'Lydien',
+  mixolydian: 'Mixolydien',
+  aeolian: 'Éolien',
+  locrian: 'Locrien',
+}
+
+export const CADENCE_PATTERNS = {
+  'ii-V-I': {
+    label: 'ii-V-I',
+    chords: [
+      { degree: 2, suffix: 'm7' },
+      { degree: 5, suffix: '7' },
+      { degree: 1, suffix: 'maj7' },
+    ],
+  },
+  'I-IV-V': {
+    label: 'I-IV-V',
+    chords: [
+      { degree: 1, suffix: 'major' },
+      { degree: 4, suffix: 'major' },
+      { degree: 5, suffix: 'major' },
+    ],
+  },
+  'I-V-vi-IV': {
+    label: 'I-V-vi-IV',
+    chords: [
+      { degree: 1, suffix: 'major' },
+      { degree: 5, suffix: 'major' },
+      { degree: 6, suffix: 'minor' },
+      { degree: 4, suffix: 'major' },
+    ],
+  },
+  'vi-IV-I-V': {
+    label: 'vi-IV-I-V',
+    chords: [
+      { degree: 6, suffix: 'minor' },
+      { degree: 4, suffix: 'major' },
+      { degree: 1, suffix: 'major' },
+      { degree: 5, suffix: 'major' },
+    ],
+  },
+  'I-vi-IV-V': {
+    label: 'I-vi-IV-V (50s)',
+    chords: [
+      { degree: 1, suffix: 'major' },
+      { degree: 6, suffix: 'minor' },
+      { degree: 4, suffix: 'major' },
+      { degree: 5, suffix: 'major' },
+    ],
+  },
+}
+
+export function getCadenceChord(key, degree, suffix) {
+  const rootIndex = NOTES.indexOf(key)
+  const noteIndex = (rootIndex + DIATONIC_INTERVALS[degree - 1]) % 12
+  return { key: NOTES[noteIndex], suffix }
+}
 
 export const SCALE_TYPES = {
   major: {

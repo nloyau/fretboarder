@@ -8,6 +8,7 @@ import {
   getChordIntervals,
   filterIntervalsByMode,
   detectCAGEDShape,
+  MODE_INTERVALS,
   NOTES,
   ROMAN_NUMERALS,
   DEGREE_COLORS,
@@ -26,6 +27,7 @@ const props = defineProps({
   intervalFilter: { type: String, default: 'all' },
   stringSet: { type: Array, default: () => [0, 1, 2, 3, 4, 5] },
   cagedEnabled: { type: Boolean, default: false },
+  scaleMode: { type: String, default: '' },
 })
 
 const NB_FRETS = 22
@@ -103,9 +105,13 @@ const positionNotes = computed(() => {
 })
 
 const fullNotes = computed(() => {
-  if (props.viewMode !== 'full' || !props.chordKey || !props.chordSuffix) return []
-  const allIntervals = getChordIntervals(props.chordSuffix)
-  const intervals = filterIntervalsByMode(allIntervals, props.intervalFilter)
+  if (props.viewMode !== 'full' || !props.chordKey) return []
+  const intervals = props.scaleMode
+    ? MODE_INTERVALS[props.scaleMode] || MODE_INTERVALS.ionian
+    : props.chordSuffix
+      ? filterIntervalsByMode(getChordIntervals(props.chordSuffix), props.intervalFilter)
+      : []
+  if (!intervals.length) return []
   const items = []
 
   for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
@@ -118,7 +124,7 @@ const fullNotes = computed(() => {
       const interval = (noteIdx - rootIndex.value + 12) % 12
       if (!intervals.includes(interval)) continue
 
-      const label = props.displayMode === 'function'
+      const label = props.displayMode === 'function' && !props.scaleMode
         ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
       const x = f === 0 ? 0 : (fretPositions.value[f - 1] + fretPositions.value[f]) / 2
@@ -189,7 +195,7 @@ const displayNotes = computed(() => {
 const noteColor = (note) => {
   if (note.type === 'muted') return ''
   if (note.degree >= 0) return DEGREE_COLORS[note.degree]
-  if (props.displayMode === 'function' && note.interval >= 0) {
+  if (props.displayMode === 'function' && !props.scaleMode && note.interval >= 0) {
     return getIntervalColor(note.interval)
   }
   return ''

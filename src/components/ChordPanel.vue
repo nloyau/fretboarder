@@ -1,7 +1,10 @@
 <script setup>
 import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
-import { STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES } from '../lib/music'
+import {
+  STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
+  MODE_LABELS, CADENCE_PATTERNS, getCadenceChord,
+} from '../lib/music'
 
 const {
   categories,
@@ -25,6 +28,9 @@ const props = defineProps({
   stringSetId: { type: String, default: 'all' },
   cagedEnabled: { type: Boolean, default: false },
   showCircle: { type: Boolean, default: false },
+  selectedMode: { type: String, default: '' },
+  cadenceId: { type: String, default: '' },
+  cadenceChordIndex: { type: Number, default: 0 },
 })
 
 const emit = defineEmits([
@@ -42,6 +48,10 @@ const emit = defineEmits([
   'update:scale-type',
   'update:caged-enabled',
   'update:show-circle',
+  'update:selected-mode',
+  'select-cadence',
+  'prev-cadence-chord',
+  'next-cadence-chord',
 ])
 
 const categoryLabels = {
@@ -50,6 +60,7 @@ const categoryLabels = {
   extended: 'Accords enrichis',
   diatonic: 'Variante gammes',
   harmonization: 'Harmonisation',
+  cadences: 'Cadences',
 }
 
 const themeLabels = {
@@ -58,7 +69,7 @@ const themeLabels = {
   metal: 'Métal',
 }
 
-const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonization']
+const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonization', 'cadences']
 
 const suffixes = computed(() => {
   if (props.selectedCategory === 'diatonic' || props.selectedCategory === 'harmonization') return []
@@ -93,6 +104,14 @@ const degreeLegend = computed(() => {
 })
 
 const scaleTypeKeys = Object.keys(SCALE_TYPES)
+const modeKeys = Object.keys(MODE_LABELS)
+
+const cadenceChords = computed(() => {
+  if (props.selectedCategory !== 'cadences' || !props.cadenceId) return []
+  const pattern = CADENCE_PATTERNS[props.cadenceId]
+  if (!pattern) return []
+  return pattern.chords.map(c => getCadenceChord(props.selectedKey, c.degree, c.suffix))
+})
 
 function handleViewMode(mode) {
   if (props.selectedCategory === 'harmonization') {
@@ -220,7 +239,55 @@ function handleViewMode(mode) {
       </div>
     </template>
 
-    <template v-if="selectedCategory !== 'diatonic' && selectedCategory !== 'harmonization'">
+    <template v-if="selectedCategory === 'cadences'">
+      <div class="panel__section">
+        <div class="panel__label">Tonalité</div>
+        <div class="panel__keys">
+          <button
+            v-for="note in keys"
+            :key="note"
+            class="panel__key"
+            :class="{ 'panel__key--active': selectedKey === note }"
+            @click="emit('select-key', note)"
+          >
+            {{ note }}
+          </button>
+        </div>
+      </div>
+
+      <div class="panel__section">
+        <div class="panel__label">Cadence</div>
+        <div class="panel__keys">
+          <button
+            v-for="(pat, pid) in CADENCE_PATTERNS"
+            :key="pid"
+            class="panel__key"
+            :class="{ 'panel__key--active': cadenceId === pid }"
+            @click="emit('select-cadence', pid)"
+          >
+            {{ pat.label }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="cadenceId && cadenceChords.length" class="panel__section">
+        <div class="panel__label">Accords de la cadence</div>
+        <div class="panel__diatonic">
+          <button
+            v-for="(ch, ci) in cadenceChords"
+            :key="ci"
+            class="panel__diatonic-chord"
+            :class="{ 'panel__diatonic-chord--active': cadenceChordIndex === ci }"
+            @click="emit('select-cadence', cadenceId, ci)"
+          >
+            <span class="panel__diatonic-roman">{{ ch.key }}</span>
+            <span class="panel__diatonic-name">{{ ch.suffix === 'major' ? '' : ch.suffix }}</span>
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <template v-if="selectedCategory !== 'diatonic' && selectedCategory !== 'harmonization' && selectedCategory !== 'cadences'">
       <div class="panel__section">
         <div class="panel__label">Tonalité</div>
         <div class="panel__keys">
@@ -250,10 +317,30 @@ function handleViewMode(mode) {
           </button>
         </div>
       </div>
+
+      <div class="panel__section" v-if="selectedCategory !== 'cadences'">
+        <div class="panel__label">Mode</div>
+        <div class="panel__keys">
+          <button
+            class="panel__key"
+            :class="{ 'panel__key--active': selectedMode === '' }"
+            @click="emit('update:selected-mode', '')"
+          >Aucun</button>
+          <button
+            v-for="(mLabel, mKey) in MODE_LABELS"
+            :key="mKey"
+            class="panel__key"
+            :class="{ 'panel__key--active': selectedMode === mKey }"
+            @click="emit('update:selected-mode', mKey)"
+          >
+            {{ mLabel }}
+          </button>
+        </div>
+      </div>
     </template>
 
     <div class="panel__row panel__row--bottom">
-      <div v-if="totalVoicings > 0 && selectedCategory !== 'harmonization'" class="panel__voicing">
+      <div v-if="totalVoicings > 0 && selectedCategory !== 'harmonization' && selectedCategory !== 'cadences'" class="panel__voicing">
         <button
           class="panel__voicing-btn"
           :disabled="currentVoicingIndex <= 0"

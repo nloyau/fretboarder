@@ -5,7 +5,7 @@ import HarmonizationView from './components/HarmonizationView.vue'
 import CircleOfFifths from './components/CircleOfFifths.vue'
 import ChordPanel from './components/ChordPanel.vue'
 import { useChordData } from './composables/useChordData'
-import { STRING_SETS } from './lib/music'
+import { STRING_SETS, CADENCE_PATTERNS, getCadenceChord } from './lib/music'
 
 const { getPositions, getSuffixesByCategory, getDiatonicChords } = useChordData()
 
@@ -22,6 +22,9 @@ const intervalFilter = ref('all')
 const stringSetId = ref('all')
 const cagedEnabled = ref(false)
 const showCircle = ref(false)
+const selectedMode = ref('')
+const cadenceId = ref('')
+const cadenceChordIndex = ref(0)
 
 const positions = computed(() => {
   return getPositions(selectedKey.value, selectedSuffix.value)
@@ -43,11 +46,24 @@ const effectiveViewMode = computed(() => {
   return viewMode.value
 })
 
+const cadenceChords = computed(() => {
+  if (selectedCategory.value !== 'cadences' || !cadenceId.value) return []
+  const pattern = CADENCE_PATTERNS[cadenceId.value]
+  if (!pattern) return []
+  return pattern.chords.map(c => getCadenceChord(selectedKey.value, c.degree, c.suffix))
+})
+
 function selectCategory(category) {
   selectedCategory.value = category
   currentVoicingIndex.value = 0
   if (category === 'harmonization') {
     intervalFilter.value = 'triad'
+    return
+  }
+  if (category === 'cadences') {
+    viewMode.value = 'position'
+    intervalFilter.value = 'all'
+    selectCadence(Object.keys(CADENCE_PATTERNS)[0], 0)
     return
   }
   intervalFilter.value = 'all'
@@ -61,6 +77,10 @@ function selectCategory(category) {
 function selectKey(key) {
   selectedKey.value = key
   currentVoicingIndex.value = 0
+  if (selectedCategory.value === 'cadences') {
+    if (cadenceId.value) selectCadence(cadenceId.value, 0)
+    return
+  }
   if (selectedCategory.value === 'harmonization') return
   const suffixes = getSuffixesByCategory(selectedCategory.value, key)
   if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
@@ -79,8 +99,33 @@ function selectDiatonicChord(chord) {
   currentVoicingIndex.value = 0
 }
 
+function selectCadence(id, chordIdx) {
+  cadenceId.value = id
+  const idx = chordIdx ?? 0
+  cadenceChordIndex.value = idx
+  const chords = CADENCE_PATTERNS[id].chords.map(c => getCadenceChord(selectedKey.value, c.degree, c.suffix))
+  if (chords[idx]) {
+    selectedKey.value = chords[idx].key
+    selectedSuffix.value = chords[idx].suffix
+    currentVoicingIndex.value = 0
+  }
+}
+
+function prevCadenceChord() {
+  if (cadenceChordIndex.value > 0) {
+    selectCadence(cadenceId.value, cadenceChordIndex.value - 1)
+  }
+}
+
+function nextCadenceChord() {
+  const chords = CADENCE_PATTERNS[cadenceId.value]?.chords
+  if (chords && cadenceChordIndex.value < chords.length - 1) {
+    selectCadence(cadenceId.value, cadenceChordIndex.value + 1)
+  }
+}
+
 watch(selectedCategory, () => {
-  if (selectedCategory.value !== 'diatonic' && selectedCategory.value !== 'harmonization') {
+  if (selectedCategory.value !== 'diatonic' && selectedCategory.value !== 'harmonization' && selectedCategory.value !== 'cadences') {
     const suffixes = getSuffixesByCategory(selectedCategory.value, selectedKey.value)
     if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
       selectedSuffix.value = suffixes[0]
@@ -112,6 +157,9 @@ watch(selectedCategory, () => {
           :string-set-id="stringSetId"
           :caged-enabled="cagedEnabled"
           :show-circle="showCircle"
+          :selected-mode="selectedMode"
+          :cadence-id="cadenceId"
+          :cadence-chord-index="cadenceChordIndex"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"
@@ -126,6 +174,10 @@ watch(selectedCategory, () => {
           @update:scale-type="scaleType = $event"
           @update:caged-enabled="cagedEnabled = $event"
           @update:show-circle="showCircle = $event"
+          @update:selected-mode="selectedMode = $event"
+          @select-cadence="selectCadence"
+          @prev-cadence-chord="prevCadenceChord"
+          @next-cadence-chord="nextCadenceChord"
         />
       </section>
       <section class="app-fretboard">
@@ -150,6 +202,7 @@ watch(selectedCategory, () => {
           :interval-filter="intervalFilter"
           :string-set="stringSet"
           :caged-enabled="cagedEnabled"
+          :scale-mode="selectedMode"
         />
       </section>
     </main>
