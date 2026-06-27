@@ -30,6 +30,7 @@ const showCircle = ref(false)
 const selectedMode = ref('')
 const cadenceId = ref('')
 const cadenceChordIndex = ref(0)
+const cadenceGenre = ref('all')
 
 const positions = computed(() => {
   return getPositions(selectedKey.value, selectedSuffix.value)
@@ -166,6 +167,8 @@ watch(selectedCategory, () => {
           :selected-mode="selectedMode"
           :cadence-id="cadenceId"
           :cadence-chord-index="cadenceChordIndex"
+          :cadence-genre="cadenceGenre"
+          @update:cadence-genre="cadenceGenre = $event"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"

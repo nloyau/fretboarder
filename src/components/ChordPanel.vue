@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
 import {
   STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
-  MODE_LABELS, CADENCE_PATTERNS, getCadenceChord,
+  MODE_LABELS, CADENCE_GENRES, CADENCE_PATTERNS, getCadenceChord,
 } from '../lib/music'
 
 const {
@@ -32,6 +32,7 @@ const props = defineProps({
   selectedMode: { type: String, default: '' },
   cadenceId: { type: String, default: '' },
   cadenceChordIndex: { type: Number, default: 0 },
+  cadenceGenre: { type: String, default: 'all' },
 })
 
 const emit = defineEmits([
@@ -50,6 +51,7 @@ const emit = defineEmits([
   'update:caged-enabled',
   'update:show-circle',
   'update:selected-mode',
+  'update:cadence-genre',
   'select-cadence',
   'prev-cadence-chord',
   'next-cadence-chord',
@@ -106,12 +108,20 @@ const degreeLegend = computed(() => {
 
 const scaleTypeKeys = Object.keys(SCALE_TYPES)
 const modeKeys = Object.keys(MODE_LABELS)
+const cadenceGenreKeys = Object.keys(CADENCE_GENRES)
+
+const filteredCadences = computed(() => {
+  return Object.entries(CADENCE_PATTERNS).filter(([id, pat]) => {
+    if (props.cadenceGenre === 'all') return true
+    return pat.genres && pat.genres.includes(props.cadenceGenre)
+  })
+})
 
 const cadenceChords = computed(() => {
   if (props.selectedCategory !== 'cadences' || !props.cadenceId) return []
   const pattern = CADENCE_PATTERNS[props.cadenceId]
   if (!pattern) return []
-  return pattern.chords.map(c => getCadenceChord(props.selectedKey, c.degree, c.suffix))
+  return pattern.chords.map(c => getCadenceChord(props.selectedKey, c.degree, c.suffix, c.offset || 0))
 })
 
 function handleViewMode(mode) {
@@ -257,10 +267,30 @@ function handleViewMode(mode) {
       </div>
 
       <div class="panel__section">
+        <div class="panel__label">Style</div>
+        <div class="panel__keys">
+          <button
+            class="panel__key"
+            :class="{ 'panel__key--active': cadenceGenre === 'all' }"
+            @click="emit('update:cadence-genre', 'all')"
+          >Tous</button>
+          <button
+            v-for="(genre, gid) in CADENCE_GENRES"
+            :key="gid"
+            class="panel__key"
+            :class="{ 'panel__key--active': cadenceGenre === gid }"
+            @click="emit('update:cadence-genre', gid)"
+          >
+            {{ genre.label }}
+          </button>
+        </div>
+      </div>
+
+      <div class="panel__section">
         <div class="panel__label">Cadence</div>
         <div class="panel__keys">
           <button
-            v-for="(pat, pid) in CADENCE_PATTERNS"
+            v-for="[pid, pat] in filteredCadences"
             :key="pid"
             class="panel__key"
             :class="{ 'panel__key--active': cadenceId === pid }"
@@ -272,7 +302,9 @@ function handleViewMode(mode) {
       </div>
 
       <div v-if="cadenceId && cadenceChords.length" class="panel__section">
-        <div class="panel__label">Accords de la cadence</div>
+        <div class="panel__label">
+          Accords — {{ CADENCE_PATTERNS[cadenceId]?.roman }}
+        </div>
         <div class="panel__diatonic">
           <button
             v-for="(ch, ci) in cadenceChords"

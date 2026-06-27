@@ -37,55 +37,316 @@ export const MODE_LABELS = {
   locrian: 'Locrien',
 }
 
+export const CADENCE_GENRES = {
+  classical: { label: 'Classique' },
+  pop: { label: 'Pop' },
+  rock: { label: 'Rock' },
+  blues: { label: 'Blues' },
+  jazz: { label: 'Jazz' },
+  funk: { label: 'Funk' },
+  soul: { label: 'Soul' },
+  gospel: { label: 'Gospel' },
+  country: { label: 'Country' },
+  folk: { label: 'Folk' },
+  reggae: { label: 'Reggae' },
+  metal: { label: 'Métal' },
+  flamenco: { label: 'Flamenco' },
+  latin: { label: 'Latine' },
+  edm: { label: 'EDM / Dance' },
+  cinema: { label: 'Cinéma' },
+}
+
 export const CADENCE_PATTERNS = {
-  'ii-V-I': {
-    label: 'ii-V-I',
+  // ── Classique ──
+  perfect: {
+    label: 'Parfaite', roman: 'V → I',
+    chords: [{ degree: 5, suffix: 'major' }, { degree: 1, suffix: 'major' }],
+    genres: ['classical'],
+    importance: 5, complexity: 1,
+  },
+  imperfect: {
+    label: 'Imparfaite', roman: 'I → V',
+    chords: [{ degree: 1, suffix: 'major' }, { degree: 5, suffix: 'major' }],
+    genres: ['classical'],
+    importance: 3, complexity: 1,
+  },
+  plagal: {
+    label: 'Plagale', roman: 'IV → I',
+    chords: [{ degree: 4, suffix: 'major' }, { degree: 1, suffix: 'major' }],
+    genres: ['classical', 'gospel'],
+    importance: 5, complexity: 1,
+  },
+  interrupted: {
+    label: 'Rompue', roman: 'V → vi',
+    chords: [{ degree: 5, suffix: 'major' }, { degree: 6, suffix: 'minor' }],
+    genres: ['classical', 'pop'],
+    importance: 4, complexity: 1,
+  },
+  half: {
+    label: 'Demi-cadence', roman: 'IV → V',
+    chords: [{ degree: 4, suffix: 'major' }, { degree: 5, suffix: 'major' }],
+    genres: ['classical'],
+    importance: 3, complexity: 1,
+  },
+
+  // ── Pop ──
+  axis: {
+    label: 'Axis', roman: 'I-V-vi-IV',
     chords: [
-      { degree: 2, suffix: 'm7' },
-      { degree: 5, suffix: '7' },
+      { degree: 1, suffix: 'major' }, { degree: 5, suffix: 'major' },
+      { degree: 6, suffix: 'minor' }, { degree: 4, suffix: 'major' },
+    ],
+    genres: ['pop', 'edm', 'country', 'reggae', 'cinema'],
+    importance: 5, complexity: 1,
+  },
+  'pop-ballad': {
+    label: 'Ballade pop', roman: 'I-vi-IV-V',
+    chords: [
+      { degree: 1, suffix: 'major' }, { degree: 6, suffix: 'minor' },
+      { degree: 4, suffix: 'major' }, { degree: 5, suffix: 'major' },
+    ],
+    genres: ['pop', 'soul'],
+    importance: 5, complexity: 1,
+  },
+  'pop-rock': {
+    label: 'Pop-rock', roman: 'vi-IV-I-V',
+    chords: [
+      { degree: 6, suffix: 'minor' }, { degree: 4, suffix: 'major' },
+      { degree: 1, suffix: 'major' }, { degree: 5, suffix: 'major' },
+    ],
+    genres: ['pop', 'rock', 'folk', 'edm'],
+    importance: 5, complexity: 1,
+  },
+  'simple-pop': {
+    label: 'Pop simple', roman: 'I-IV-V',
+    chords: [{ degree: 1, suffix: 'major' }, { degree: 4, suffix: 'major' }, { degree: 5, suffix: 'major' }],
+    genres: ['pop', 'rock', 'country', 'folk', 'reggae'],
+    importance: 4, complexity: 1,
+  },
+
+  // ── Rock ──
+  'rock-bvii': {
+    label: 'Rock bVII', roman: 'I-bVII-IV',
+    chords: [
+      { degree: 1, suffix: 'major' },
+      { degree: 7, offset: -1, suffix: 'major' },
+      { degree: 4, suffix: 'major' },
+    ],
+    genres: ['rock'],
+    importance: 4, complexity: 2,
+  },
+  'rock-I-V-IV': {
+    label: 'Rock I-V-IV', roman: 'I-V-IV',
+    chords: [{ degree: 1, suffix: 'major' }, { degree: 5, suffix: 'major' }, { degree: 4, suffix: 'major' }],
+    genres: ['rock', 'folk'],
+    importance: 3, complexity: 1,
+  },
+
+  // ── Blues ──
+  'blues-12': {
+    label: 'Blues 12 mesures', roman: 'I-I-I-I / IV-IV-I-I / V-IV-I-V',
+    chords: [
+      { degree: 1, suffix: '7' }, { degree: 1, suffix: '7' },
+      { degree: 1, suffix: '7' }, { degree: 1, suffix: '7' },
+      { degree: 4, suffix: '7' }, { degree: 4, suffix: '7' },
+      { degree: 1, suffix: '7' }, { degree: 1, suffix: '7' },
+      { degree: 5, suffix: '7' }, { degree: 4, suffix: '7' },
+      { degree: 1, suffix: '7' }, { degree: 5, suffix: '7' },
+    ],
+    genres: ['blues'],
+    importance: 5, complexity: 3,
+  },
+
+  // ── Jazz ──
+  'ii-V-I': {
+    label: 'ii-V-I', roman: 'ii-V-I',
+    chords: [
+      { degree: 2, suffix: 'm7' }, { degree: 5, suffix: '7' }, { degree: 1, suffix: 'maj7' },
+    ],
+    genres: ['jazz', 'gospel', 'latin'],
+    importance: 5, complexity: 2,
+  },
+  'iii-VI-ii-V': {
+    label: 'iii-VI-ii-V', roman: 'iii-VI-ii-V',
+    chords: [
+      { degree: 3, suffix: 'm7' }, { degree: 6, suffix: '7' },
+      { degree: 2, suffix: 'm7' }, { degree: 5, suffix: '7' },
+    ],
+    genres: ['jazz'],
+    importance: 4, complexity: 3,
+  },
+  'I-VI-ii-V': {
+    label: 'I-VI-ii-V', roman: 'I-VI-ii-V',
+    chords: [
+      { degree: 1, suffix: 'maj7' }, { degree: 6, suffix: '7' },
+      { degree: 2, suffix: 'm7' }, { degree: 5, suffix: '7' },
+    ],
+    genres: ['jazz'],
+    importance: 4, complexity: 3,
+  },
+  turnaround: {
+    label: 'Turnaround', roman: 'I-vi-ii-V',
+    chords: [
+      { degree: 1, suffix: 'maj7' }, { degree: 6, suffix: 'm7' },
+      { degree: 2, suffix: 'm7' }, { degree: 5, suffix: '7' },
+    ],
+    genres: ['jazz', 'latin'],
+    importance: 5, complexity: 2,
+  },
+  backdoor: {
+    label: 'Backdoor', roman: 'IVmaj7-bVII7-Imaj7',
+    chords: [
+      { degree: 4, suffix: 'maj7' },
+      { degree: 7, offset: -1, suffix: '7' },
       { degree: 1, suffix: 'maj7' },
     ],
+    genres: ['jazz'],
+    importance: 3, complexity: 4,
   },
-  'I-IV-V': {
-    label: 'I-IV-V',
+
+  // ── Funk ──
+  'funk-I7-IV7': {
+    label: 'Funk I7-IV7', roman: 'I7-IV7',
+    chords: [{ degree: 1, suffix: '7' }, { degree: 4, suffix: '7' }],
+    genres: ['funk'],
+    importance: 4, complexity: 1,
+  },
+  'funk-ii-V': {
+    label: 'Funk ii-V', roman: 'ii-V',
+    chords: [{ degree: 2, suffix: 'm7' }, { degree: 5, suffix: '7' }],
+    genres: ['funk', 'jazz'],
+    importance: 3, complexity: 1,
+  },
+  'funk-Im7-IV7': {
+    label: 'Funk Im7-IV7', roman: 'Im7-IV7',
+    chords: [{ degree: 1, suffix: 'm7' }, { degree: 4, suffix: '7' }],
+    genres: ['funk'],
+    importance: 3, complexity: 1,
+  },
+
+  // ── Soul ──
+  'soul-IV-I-V': {
+    label: 'Soul IV-I-V', roman: 'IV-I-V',
+    chords: [{ degree: 4, suffix: 'major' }, { degree: 1, suffix: 'major' }, { degree: 5, suffix: 'major' }],
+    genres: ['soul'],
+    importance: 3, complexity: 1,
+  },
+  'soul-I-IV-ii-V': {
+    label: 'Soul I-IV-ii-V', roman: 'I-IV-ii-V',
     chords: [
-      { degree: 1, suffix: 'major' },
+      { degree: 1, suffix: 'major' }, { degree: 4, suffix: 'major' },
+      { degree: 2, suffix: 'minor' }, { degree: 5, suffix: 'major' },
+    ],
+    genres: ['soul'],
+    importance: 3, complexity: 2,
+  },
+
+  // ── Gospel ──
+  'gospel-IV-iv-I': {
+    label: 'Gospel IV-iv-I', roman: 'IV-iv-I',
+    chords: [
       { degree: 4, suffix: 'major' },
+      { degree: 4, offset: -1, suffix: 'minor' },
+      { degree: 1, suffix: 'major' },
+    ],
+    genres: ['gospel'],
+    importance: 4, complexity: 2,
+  },
+  'gospel-extended': {
+    label: 'Gospel étendue', roman: 'I-III7-vi-II7-V7-I',
+    chords: [
+      { degree: 1, suffix: 'major' }, { degree: 3, suffix: '7' },
+      { degree: 6, suffix: 'minor' }, { degree: 2, suffix: '7' },
+      { degree: 5, suffix: '7' }, { degree: 1, suffix: 'major' },
+    ],
+    genres: ['gospel'],
+    importance: 3, complexity: 4,
+  },
+
+  // ── Country / Folk ──
+  'country-I-IV-I-V': {
+    label: 'Country I-IV-I-V', roman: 'I-IV-I-V',
+    chords: [
+      { degree: 1, suffix: 'major' }, { degree: 4, suffix: 'major' },
+      { degree: 1, suffix: 'major' }, { degree: 5, suffix: 'major' },
+    ],
+    genres: ['country'],
+    importance: 3, complexity: 1,
+  },
+
+  // ── Metal ──
+  'metal-i-bVI-bVII': {
+    label: 'Metal i-bVI-bVII', roman: 'i-bVI-bVII',
+    chords: [
+      { degree: 1, suffix: 'minor' },
+      { degree: 6, offset: -1, suffix: 'major' },
+      { degree: 7, offset: -1, suffix: 'major' },
+    ],
+    genres: ['metal', 'cinema'],
+    importance: 5, complexity: 2,
+  },
+  'metal-i-bII': {
+    label: 'Metal i-bII', roman: 'i-bII',
+    chords: [
+      { degree: 1, suffix: 'minor' },
+      { degree: 2, offset: -1, suffix: 'major' },
+    ],
+    genres: ['metal'],
+    importance: 3, complexity: 2,
+  },
+
+  // ── Flamenco ──
+  andalusian: {
+    label: 'Andalouse', roman: 'i-bVII-bVI-V',
+    chords: [
+      { degree: 1, suffix: 'minor' },
+      { degree: 7, offset: -1, suffix: 'major' },
+      { degree: 6, offset: -1, suffix: 'major' },
       { degree: 5, suffix: 'major' },
     ],
+    genres: ['flamenco', 'metal'],
+    importance: 5, complexity: 2,
   },
-  'I-V-vi-IV': {
-    label: 'I-V-vi-IV',
+
+  // ── Latin ──
+  bossa: {
+    label: 'Bossa Nova', roman: 'Imaj7-VI7-ii7-V7',
     chords: [
-      { degree: 1, suffix: 'major' },
-      { degree: 5, suffix: 'major' },
-      { degree: 6, suffix: 'minor' },
-      { degree: 4, suffix: 'major' },
+      { degree: 1, suffix: 'maj7' }, { degree: 6, suffix: '7' },
+      { degree: 2, suffix: 'm7' }, { degree: 5, suffix: '7' },
     ],
+    genres: ['latin'],
+    importance: 4, complexity: 3,
   },
-  'vi-IV-I-V': {
-    label: 'vi-IV-I-V',
+
+  // ── EDM / Dance ──
+  'edm-I-IV-vi-V': {
+    label: 'EDM I-IV-vi-V', roman: 'I-IV-vi-V',
     chords: [
-      { degree: 6, suffix: 'minor' },
-      { degree: 4, suffix: 'major' },
-      { degree: 1, suffix: 'major' },
-      { degree: 5, suffix: 'major' },
+      { degree: 1, suffix: 'major' }, { degree: 4, suffix: 'major' },
+      { degree: 6, suffix: 'minor' }, { degree: 5, suffix: 'major' },
     ],
+    genres: ['edm'],
+    importance: 3, complexity: 1,
   },
-  'I-vi-IV-V': {
-    label: 'I-vi-IV-V (50s)',
+
+  // ── Cinéma / Épique ──
+  'cinema-i-bVII-bVI': {
+    label: 'Cinéma i-bVII-bVI', roman: 'i-bVII-bVI',
     chords: [
-      { degree: 1, suffix: 'major' },
-      { degree: 6, suffix: 'minor' },
-      { degree: 4, suffix: 'major' },
-      { degree: 5, suffix: 'major' },
+      { degree: 1, suffix: 'minor' },
+      { degree: 7, offset: -1, suffix: 'major' },
+      { degree: 6, offset: -1, suffix: 'major' },
     ],
+    genres: ['cinema'],
+    importance: 3, complexity: 2,
   },
 }
 
-export function getCadenceChord(key, degree, suffix) {
+export function getCadenceChord(key, degree, suffix, offset = 0) {
   const rootIndex = NOTES.indexOf(key)
-  const noteIndex = (rootIndex + DIATONIC_INTERVALS[degree - 1]) % 12
+  const diaInterval = DIATONIC_INTERVALS[degree - 1]
+  const noteIndex = (rootIndex + diaInterval + offset + 12) % 12
   return { key: NOTES[noteIndex], suffix }
 }
 
