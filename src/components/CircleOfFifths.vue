@@ -142,6 +142,7 @@ function rotatedTextPos(r, i, rot) {
         :y="rotatedTextPos(RINGS[0].label, s - 1, rotation).y"
         text-anchor="middle" dominant-baseline="central"
         font-size="22" font-weight="700" fill="#fff"
+        stroke="rgba(0,0,0,0.4)" stroke-width="2.5" paint-order="stroke fill"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
       >{{ MAJOR_KEYS[s - 1] }}</text>
     </g>
@@ -152,6 +153,7 @@ function rotatedTextPos(r, i, rot) {
         :y="rotatedTextPos(RINGS[1].label, s - 1, rotation).y"
         text-anchor="middle" dominant-baseline="central"
         font-size="14" font-weight="600" fill="rgba(255,255,255,0.85)"
+        stroke="rgba(0,0,0,0.35)" stroke-width="2" paint-order="stroke fill"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
       >{{ MINOR_KEYS[s - 1] }}</text>
     </g>
@@ -162,6 +164,7 @@ function rotatedTextPos(r, i, rot) {
         :y="rotatedTextPos(RINGS[2].label, s - 1, rotation).y"
         text-anchor="middle" dominant-baseline="central"
         font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
+        stroke="rgba(0,0,0,0.3)" stroke-width="1.5" paint-order="stroke fill"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
       >{{ DIM_CHORDS[s - 1] }}</text>
     </g>
@@ -173,17 +176,23 @@ function rotatedTextPos(r, i, rot) {
         :y="rotatedTextPos(RINGS[4].label, s - 1, rotation).y"
         text-anchor="middle" dominant-baseline="central"
         font-size="10" font-weight="700" fill="#444"
+        stroke="rgba(255,255,255,0.5)" stroke-width="1.5" paint-order="stroke fill"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
       >{{ degreeMap[s - 1] }}</text>
     </g>
 
     <circle cx="0" cy="0" r="55" fill="#f5f0e8" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />
     <text x="0" y="-8" text-anchor="middle" dominant-baseline="central"
-      font-size="12" font-weight="700" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="1.5">CIRCLE</text>
+      font-size="12" font-weight="700" fill="#333"
+      stroke="rgba(255,255,255,0.4)" stroke-width="1.5" paint-order="stroke fill"
+      font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="1.5">CIRCLE</text>
     <text x="0" y="6" text-anchor="middle" dominant-baseline="central"
-      font-size="12" font-weight="700" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="1.5">OF FIFTHS</text>
+      font-size="12" font-weight="700" fill="#333"
+      stroke="rgba(255,255,255,0.4)" stroke-width="1.5" paint-order="stroke fill"
+      font-family="Helvetica Neue, Helvetica, Arial, sans-serif" letter-spacing="1.5">OF FIFTHS</text>
     <text x="0" y="22" text-anchor="middle" dominant-baseline="central"
-      font-size="8" font-weight="400" fill="#888" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Harmonious Guide</text>
+      font-size="8" font-weight="400" fill="#888"
+      font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Harmonious Guide</text>
   </svg>
 </template>
 
