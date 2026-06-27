@@ -1,8 +1,14 @@
 import guitarData from '@tombatossals/chords-db/lib/guitar.json'
 import ukuleleData from '@tombatossals/chords-db/lib/ukulele.json'
-import { NOTES, SCALE_TYPES, ROMAN_NUMERALS, diatonicNoteName } from '../lib/music'
+import { NOTES, NOTES_FLAT, SCALE_TYPES, ROMAN_NUMERALS, diatonicChordKey } from '../lib/music'
 
-const KEY_MAP = { 'C#': 'Csharp', 'F#': 'Fsharp' }
+const KEY_MAP = {
+  'C#': 'Csharp',
+  'F#': 'Fsharp',
+  'D#': 'Eb',
+  'G#': 'Ab',
+  'A#': 'Bb',
+}
 
 function mapKey(key) {
   return KEY_MAP[key] || key
@@ -55,10 +61,12 @@ export function useChordData() {
 
   function getDiatonicChords(key, scaleType, useSevenths = false, instrument = 'guitar') {
     const type = SCALE_TYPES[scaleType] || SCALE_TYPES.major
-    const rootIndex = NOTES.indexOf(key)
+    let rootIndex = NOTES.indexOf(key)
+    if (rootIndex < 0) rootIndex = NOTES_FLAT.indexOf(key)
+    if (rootIndex < 0) return []
     return type.intervals.map((interval, i) => {
       const noteIndex = (rootIndex + interval) % 12
-      const note = diatonicNoteName(noteIndex, key, scaleType)
+      const note = diatonicChordKey(noteIndex)
       const suffix = useSevenths && type.sevenths ? type.sevenths[i] : type.qualities[i]
       return {
         key: note,

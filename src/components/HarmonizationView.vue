@@ -24,10 +24,9 @@ const props = defineProps({
 })
 
 const voicingIndex = reactive({})
+const localSevenths = ref(props.intervalFilter === 'tetrad' || props.intervalFilter === 'all')
 
-const useSevenths = computed(() =>
-  props.intervalFilter === 'tetrad' || props.intervalFilter === 'all'
-)
+const useSevenths = computed(() => localSevenths.value)
 
 const diatonicChords = computed(() => {
   return getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value, props.instrument)
@@ -113,6 +112,18 @@ function nextVoicing(i) {
 
 <template>
   <div class="harmonization">
+    <div class="harmonization__header">
+      <button
+        class="harmonization__type-btn"
+        :class="{ 'harmonization__type-btn--active': !localSevenths }"
+        @click="localSevenths = false"
+      >Triades</button>
+      <button
+        class="harmonization__type-btn"
+        :class="{ 'harmonization__type-btn--active': localSevenths }"
+        @click="localSevenths = true"
+      >Tétrades (7<sup>e</sup>)</button>
+    </div>
     <div
       v-for="(deg, i) in degreeData"
       :key="i"
@@ -284,6 +295,36 @@ function nextVoicing(i) {
   cursor: pointer;
   font-size: 9px;
   line-height: 1;
+}
+
+.harmonization__header {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.harmonization__type-btn {
+  padding: 6px 16px;
+  border: 1px solid var(--border-color, #444);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #888);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.harmonization__type-btn:hover {
+  background: var(--bg-hover, #2a2a3e);
+  color: var(--text-primary, #ccc);
+}
+
+.harmonization__type-btn--active {
+  background: var(--note-other, #3b82f6);
+  color: #fff;
+  border-color: var(--note-other, #3b82f6);
 }
 
 .harmonization__nav-btn:hover:not(:disabled) {

@@ -9,6 +9,12 @@ const KEY_SIG = {
 
 const MODE_PARENT = { dorian: -2, phrygian: -4, lydian: -5, mixolydian: -7, aeolian: -9, locrian: -11 }
 
+const DB_NAME = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+
+export function diatonicChordKey(pitchClass) {
+  return DB_NAME[pitchClass] || NOTES[pitchClass]
+}
+
 export function diatonicNoteName(pitchClass, key, scaleType = 'major') {
   let keyIdx = NOTES.indexOf(key)
   const keyIsFlat = keyIdx < 0
