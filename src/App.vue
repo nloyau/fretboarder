@@ -45,6 +45,7 @@ const viewMode = ref(prefs.viewMode || 'position')
 const intervalFilter = ref(prefs.intervalFilter || 'all')
 const stringSetId = ref(prefs.stringSetId || 'all')
 const cagedEnabled = ref(prefs.cagedEnabled || false)
+const cachedViewMode = ref(null)
 const cagedShape = computed(() => {
   if (!cagedEnabled.value || !currentPosition.value) return null
   const rootIdx = NOTES.indexOf(selectedKey.value)
@@ -191,12 +192,20 @@ watch(selectedCategory, () => {
   }
 })
 
-watch(instrument, (val) => {
+watch(instrument, (val, oldVal) => {
   if (INSTRUMENTS[val]?.type === 'harmonica') {
     if (selectedCategory.value === 'harmonization') {
       selectedCategory.value = 'simple'
     }
     showCircle.value = false
+  }
+
+  if (val === 'bass') {
+    cachedViewMode.value = viewMode.value
+    viewMode.value = 'full'
+  } else if (oldVal === 'bass' && cachedViewMode.value) {
+    viewMode.value = cachedViewMode.value
+    cachedViewMode.value = null
   }
 })
 
@@ -211,7 +220,7 @@ watch(
   <div class="app" :data-theme="theme">
     <header class="app-header">
       <h1 class="app-title">Fretboarder</h1>
-      <span class="app-version">v1.4.1.0</span>
+      <span class="app-version">v1.4.1.1</span>
     </header>
     <main class="app-main">
       <section class="app-panel">

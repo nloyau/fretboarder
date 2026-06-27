@@ -1,4 +1,31 @@
 export const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+export const NOTES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+
+const KEY_SIG = {
+  'Cb': -7, 'Gb': -6, 'Db': -5, 'Ab': -4, 'Eb': -3, 'Bb': -2, 'F': -1,
+  'C': 0,
+  'G': 1, 'D': 2, 'A': 3, 'E': 4, 'B': 5, 'F#': 6, 'C#': 7,
+}
+
+const MODE_PARENT = { dorian: -2, phrygian: -4, lydian: -5, mixolydian: -7, aeolian: -9, locrian: -11 }
+
+export function diatonicNoteName(pitchClass, key, scaleType = 'major') {
+  let keyIdx = NOTES.indexOf(key)
+  const keyIsFlat = keyIdx < 0
+  if (keyIsFlat) keyIdx = NOTES_FLAT.indexOf(key)
+  if (keyIdx < 0) return NOTES[pitchClass]
+  let parentIdx = keyIdx
+  if (['natural-minor', 'aeolian', 'harmonic-minor', 'melodic-minor'].includes(scaleType)) {
+    parentIdx = (keyIdx + 3) % 12
+  } else if (MODE_PARENT[scaleType] !== undefined) {
+    parentIdx = (keyIdx + MODE_PARENT[scaleType] + 12) % 12
+  }
+  if (keyIsFlat && KEY_SIG[NOTES_FLAT[parentIdx]] !== undefined) {
+    return NOTES_FLAT[pitchClass]
+  }
+  const sig = KEY_SIG[NOTES[parentIdx]] ?? KEY_SIG[NOTES_FLAT[parentIdx]] ?? 0
+  return sig < 0 ? NOTES_FLAT[pitchClass] : NOTES[pitchClass]
+}
 
 export const STANDARD_TUNING = [4, 9, 2, 7, 11, 4]
 
