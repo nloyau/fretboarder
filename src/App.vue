@@ -120,6 +120,12 @@ function selectDiatonicChord(chord) {
   currentVoicingIndex.value = 0
 }
 
+function selectSubstitution(key, suffix) {
+  selectedKey.value = key
+  selectedSuffix.value = suffix
+  currentVoicingIndex.value = 0
+}
+
 function selectCadence(id, chordIdx) {
   cadenceId.value = id
   cadenceChordIndex.value = chordIdx ?? 0
@@ -200,6 +206,7 @@ watch(selectedCategory, () => {
           @select-cadence="selectCadence"
           @prev-cadence-chord="prevCadenceChord"
           @next-cadence-chord="nextCadenceChord"
+          @select-substitution="selectSubstitution"
         />
       </section>
       <section class="app-fretboard">

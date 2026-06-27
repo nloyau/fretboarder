@@ -24,8 +24,8 @@ function circlePos(name) {
 }
 
 const isMinor = computed(() => {
-  if (props.scaleType === 'natural-minor' || props.scaleType === 'harmonic-minor') return true
-  return props.selectedKey.endsWith('m')
+  const type = SCALE_TYPES[props.scaleType]
+  return type ? type.qualities[0] !== 'major' : false
 })
 
 const rootName = computed(() => {
@@ -38,15 +38,14 @@ const rotation = computed(() => {
 })
 
 const degreeMap = computed(() => {
-  const type = isMinor.value ? 'natural-minor' : 'major'
-  const scale = SCALE_TYPES[type]
+  const type = SCALE_TYPES[props.scaleType] || SCALE_TYPES.major
   const rootIdx = noteIndex(rootName.value)
   if (rootIdx < 0) return []
   const map = new Array(12).fill('')
   for (let d = 0; d < 7; d++) {
-    const noteIdx = (rootIdx + scale.intervals[d]) % 12
+    const noteIdx = (rootIdx + type.intervals[d]) % 12
     const pos = (noteIdx * 7) % 12
-    map[pos] = scale.roman[d]
+    map[pos] = type.roman[d]
   }
   return map
 })

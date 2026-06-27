@@ -10,6 +10,7 @@ const {
   categories,
   getSuffixesByCategory,
   getDiatonicChords,
+  hasChord,
   keys,
 } = useChordData()
 
@@ -67,6 +68,7 @@ const emit = defineEmits([
   'select-cadence',
   'prev-cadence-chord',
   'next-cadence-chord',
+  'select-substitution',
 ])
 
 const categoryLabels = {
@@ -121,6 +123,62 @@ const degreeLegend = computed(() => {
     function: chord.function,
     hasPositions: chord.hasPositions,
   }))
+})
+
+const substitutions = computed(() => {
+  let key, suffix
+  if (isChordMode.value) {
+    key = props.selectedKey
+    suffix = props.selectedSuffix
+  } else if (props.selectedCategory === 'diatonic') {
+    const c = diatonicChords.value[props.selectedDiatonicChordIndex]
+    if (!c) return []
+    key = c.key
+    suffix = c.suffix
+  } else {
+    return []
+  }
+  if (!suffix) return []
+  const rootIdx = NOTES.indexOf(key)
+  const res = []
+
+  if (suffix === 'major' && hasChord(key, 'minor'))
+    res.push({ type: 'Parallèle mineur', key, suffix: 'minor' })
+  if (suffix === 'minor' && hasChord(key, 'major'))
+    res.push({ type: 'Parallèle majeur', key, suffix: 'major' })
+
+  if (suffix === 'maj7' && hasChord(key, 'm7'))
+    res.push({ type: 'Parallèle mineur 7', key, suffix: 'm7' })
+  if (suffix === 'm7' && hasChord(key, 'maj7'))
+    res.push({ type: 'Parallèle majeur 7', key, suffix: 'maj7' })
+  if (suffix === '7' && hasChord(key, 'm7b5'))
+    res.push({ type: 'Demi-diminué', key, suffix: 'm7b5' })
+  if (suffix === 'm7b5' && hasChord(key, '7'))
+    res.push({ type: 'Dominante 7', key, suffix: '7' })
+
+  if ((suffix === 'major' || suffix === 'maj7')) {
+    const rs = suffix === 'major' ? 'minor' : 'm7'
+    const ri = (rootIdx + 9) % 12
+    const rk = NOTES[ri]
+    if (hasChord(rk, rs))
+      res.push({ type: 'Relatif mineur', key: rk, suffix: rs })
+  }
+  if ((suffix === 'minor' || suffix === 'm7')) {
+    const rs = suffix === 'minor' ? 'major' : 'maj7'
+    const ri = (rootIdx + 3) % 12
+    const rk = NOTES[ri]
+    if (hasChord(rk, rs))
+      res.push({ type: 'Relatif majeur', key: rk, suffix: rs })
+  }
+
+  if (suffix === '7') {
+    const ti = (rootIdx + 6) % 12
+    const tk = NOTES[ti]
+    if (hasChord(tk, '7'))
+      res.push({ type: 'Substitution tritonique', key: tk, suffix: '7' })
+  }
+
+  return res
 })
 
 const scaleTypeKeys = Object.keys(SCALE_TYPES)
@@ -242,6 +300,21 @@ function handleViewMode(mode) {
               :disabled="currentVoicingIndex >= totalVoicings - 1"
               @click="emit('next-voicing')"
             >▶</button>
+          </div>
+        </div>
+
+        <div v-if="substitutions.length" class="panel__section">
+          <div class="panel__label">Substitutions</div>
+          <div class="panel__keys">
+            <button
+              v-for="(sub, si) in substitutions"
+              :key="si"
+              class="panel__key panel__sub"
+              @click="emit('select-substitution', sub.key, sub.suffix)"
+            >
+              <span class="panel__sub-chord">{{ sub.key }}{{ sub.suffix === 'major' ? '' : ' ' + sub.suffix }}</span>
+              <span class="panel__sub-type">{{ sub.type }}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -831,5 +904,29 @@ function handleViewMode(mode) {
   padding: 2px 8px;
   border-radius: 4px;
   letter-spacing: 0.3px;
+}
+
+.panel__sub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  min-width: 60px;
+  cursor: pointer;
+}
+
+.panel__sub:hover {
+  border-color: var(--suffix-active, #6366f1);
+}
+
+.panel__sub-chord {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.panel__sub-type {
+  font-size: 9px;
+  opacity: 0.7;
 }
 </style>
