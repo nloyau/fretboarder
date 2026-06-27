@@ -5,6 +5,7 @@ defineProps({
   label: { type: String, default: '' },
   isRoot: { type: Boolean, default: false },
   type: { type: String, default: 'fretted' },
+  customColor: { type: String, default: '' },
 })
 </script>
 
@@ -12,12 +13,17 @@ defineProps({
   <div
     class="fret-note"
     :class="{
-      'fret-note--fretted': type === 'fretted',
+      'fret-note--fretted': type === 'fretted' && !customColor,
       'fret-note--open': type === 'open',
       'fret-note--muted': type === 'muted',
-      'fret-note--root': isRoot,
+      'fret-note--root': isRoot && !customColor && type === 'fretted',
+      'fret-note--colored': !!customColor && type === 'fretted',
     }"
-    :style="{ left: x + 'px', top: y + 'px' }"
+    :style="{
+      left: x + 'px',
+      top: y + 'px',
+      background: customColor || undefined,
+    }"
   >
     <span class="fret-note__label">{{ label }}</span>
   </div>
@@ -46,7 +52,14 @@ defineProps({
 
 .fret-note--fretted.fret-note--root {
   background: var(--note-root, #ef4444);
-  box-shadow: 0 0 8px var(--note-root-glow, rgba(239, 68, 68, 0.5));
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+}
+
+.fret-note--colored {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
 }
 
 .fret-note--open {

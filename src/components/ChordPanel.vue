@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
+import { STRING_SETS } from '../lib/music'
 
 const {
   categories,
@@ -18,6 +19,9 @@ const props = defineProps({
   selectedDiatonicChordIndex: { type: Number, default: 0 },
   theme: { type: String, default: 'dark' },
   displayMode: { type: String, default: 'note' },
+  viewMode: { type: String, default: 'position' },
+  intervalFilter: { type: String, default: 'all' },
+  stringSetId: { type: String, default: 'all' },
 })
 
 const emit = defineEmits([
@@ -29,6 +33,9 @@ const emit = defineEmits([
   'next-voicing',
   'update:theme',
   'update:display-mode',
+  'update:view-mode',
+  'update:interval-filter',
+  'update:string-set-id',
 ])
 
 const categoryLabels = {
@@ -65,6 +72,10 @@ const chordName = computed(() => {
   if (!props.selectedSuffix) return ''
   const suffixLabel = props.selectedSuffix === 'major' ? '' : props.selectedSuffix
   return `${props.selectedKey} ${suffixLabel}`
+})
+
+const selectedStringSet = computed(() => {
+  return STRING_SETS.find(s => s.id === props.stringSetId) || STRING_SETS[0]
 })
 </script>
 
@@ -174,22 +185,79 @@ const chordName = computed(() => {
       </div>
     </template>
 
-    <div v-if="totalVoicings > 0" class="panel__voicing">
-      <button
-        class="panel__voicing-btn"
-        :disabled="currentVoicingIndex <= 0"
-        @click="emit('prev-voicing')"
-      >
-        ◀
-      </button>
-      <span class="panel__voicing-label">{{ chordName }} — {{ voicingLabel }}</span>
-      <button
-        class="panel__voicing-btn"
-        :disabled="currentVoicingIndex >= totalVoicings - 1"
-        @click="emit('next-voicing')"
-      >
-        ▶
-      </button>
+    <div class="panel__row panel__row--bottom">
+      <div v-if="totalVoicings > 0" class="panel__voicing">
+        <button
+          class="panel__voicing-btn"
+          :disabled="currentVoicingIndex <= 0"
+          @click="emit('prev-voicing')"
+        >
+          ◀
+        </button>
+        <span class="panel__voicing-label">{{ chordName }} — {{ voicingLabel }}</span>
+        <button
+          class="panel__voicing-btn"
+          :disabled="currentVoicingIndex >= totalVoicings - 1"
+          @click="emit('next-voicing')"
+        >
+          ▶
+        </button>
+      </div>
+
+      <div class="panel__controls">
+        <div class="panel__control-group">
+          <button
+            class="panel__ctrl-btn"
+            :class="{ 'panel__ctrl-btn--active': viewMode === 'position' }"
+            @click="emit('update:view-mode', 'position')"
+          >
+            Position
+          </button>
+          <button
+            class="panel__ctrl-btn"
+            :class="{ 'panel__ctrl-btn--active': viewMode === 'full' }"
+            @click="emit('update:view-mode', 'full')"
+          >
+            Plein manche
+          </button>
+        </div>
+
+        <div v-if="viewMode === 'full'" class="panel__control-group">
+          <button
+            class="panel__ctrl-btn"
+            :class="{ 'panel__ctrl-btn--active': intervalFilter === 'triad' }"
+            @click="emit('update:interval-filter', 'triad')"
+          >
+            Triade
+          </button>
+          <button
+            class="panel__ctrl-btn"
+            :class="{ 'panel__ctrl-btn--active': intervalFilter === 'tetrad' }"
+            @click="emit('update:interval-filter', 'tetrad')"
+          >
+            Tétrade
+          </button>
+          <button
+            class="panel__ctrl-btn"
+            :class="{ 'panel__ctrl-btn--active': intervalFilter === 'all' }"
+            @click="emit('update:interval-filter', 'all')"
+          >
+            Tout
+          </button>
+        </div>
+
+        <div v-if="viewMode === 'full'" class="panel__control-group">
+          <button
+            v-for="ss in STRING_SETS"
+            :key="ss.id"
+            class="panel__ctrl-btn panel__ctrl-btn--sm"
+            :class="{ 'panel__ctrl-btn--active': stringSetId === ss.id }"
+            @click="emit('update:string-set-id', ss.id)"
+          >
+            {{ ss.label }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -207,6 +275,10 @@ const chordName = computed(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.panel__row--bottom {
+  align-items: center;
 }
 
 .panel__categories {
@@ -411,9 +483,8 @@ const chordName = computed(() => {
 .panel__voicing {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 14px;
-  padding: 10px;
+  padding: 8px 14px;
   border-radius: 8px;
   background: var(--voicing-bg, #1a1a28);
 }
@@ -443,5 +514,46 @@ const chordName = computed(() => {
   font-size: 14px;
   color: var(--text-primary, #ccc);
   font-weight: 500;
+  white-space: nowrap;
+}
+
+.panel__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.panel__control-group {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-secondary, #1a1a28);
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.panel__ctrl-btn {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary, #888);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.panel__ctrl-btn:hover {
+  color: var(--text-primary, #ccc);
+}
+
+.panel__ctrl-btn--active {
+  background: var(--tab-active, #3b82f6);
+  color: #fff;
+}
+
+.panel__ctrl-btn--sm {
+  padding: 4px 7px;
+  font-size: 10px;
 }
 </style>

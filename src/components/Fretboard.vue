@@ -1,13 +1,24 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import FretboardNote from './FretboardNote.vue'
-import { getNoteIndex, getIntervalLabel, NOTES } from '../lib/music'
+import {
+  getNoteIndex,
+  getIntervalLabel,
+  getIntervalColor,
+  getChordIntervals,
+  filterIntervalsByMode,
+  NOTES,
+} from '../lib/music'
 import { useFretboardGeometry } from '../composables/useFretboardGeometry'
 
 const props = defineProps({
   chordKey: { type: String, default: '' },
+  chordSuffix: { type: String, default: '' },
   position: { type: Object, default: null },
   displayMode: { type: String, default: 'note' },
+  viewMode: { type: String, default: 'position' },
+  intervalFilter: { type: String, default: 'all' },
+  stringSet: { type: Array, default: () => [0, 1, 2, 3, 4, 5] },
 })
 
 const NB_FRETS = 22
@@ -28,9 +39,10 @@ const fretPositions = computed(() => computeFretPositions())
 const totalWidth = computed(() => fretPositions.value[NB_FRETS])
 const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 60)
 
-const notes = computed(() => {
+const rootIndex = computed(() => props.chordKey ? NOTES.indexOf(props.chordKey) : -1)
+
+const positionNotes = computed(() => {
   if (!props.position) return []
-  const rootIndex = props.chordKey ? NOTES.indexOf(props.chordKey) : -1
   const items = []
   const pos = props.position
 
@@ -46,37 +58,89 @@ const notes = computed(() => {
         label: 'X',
         isRoot: false,
         type: 'muted',
+        interval: -1,
       })
     } else if (fret === 0) {
       const noteIdx = getNoteIndex(i, 0)
+      const interval = (noteIdx - rootIndex.value + 12) % 12
       const label = props.displayMode === 'function'
-        ? getIntervalLabel(noteIdx, rootIndex)
+        ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
       items.push({
         x: 0,
         y: y - 22,
         label,
-        isRoot: noteIdx === rootIndex,
+        isRoot: noteIdx === rootIndex.value,
         type: 'open',
+        interval,
       })
     } else {
       const actualFret = pos.baseFret + fret - 1
       const x = getNoteX(fretPositions.value, actualFret)
       const noteIdx = getNoteIndex(i, actualFret)
+      const interval = (noteIdx - rootIndex.value + 12) % 12
       const label = props.displayMode === 'function'
-        ? getIntervalLabel(noteIdx, rootIndex)
+        ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
       items.push({
         x,
         y,
         label,
-        isRoot: noteIdx === rootIndex,
+        isRoot: noteIdx === rootIndex.value,
         type: 'fretted',
+        interval,
       })
     }
   }
   return items
 })
+
+const fullNotes = computed(() => {
+  if (props.viewMode !== 'full' || !props.chordKey || !props.chordSuffix) return []
+  const allIntervals = getChordIntervals(props.chordSuffix)
+  const intervals = filterIntervalsByMode(allIntervals, props.intervalFilter)
+  const items = []
+
+  for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
+    const displayIdx = 5 - dbIdx
+    if (!props.stringSet.includes(displayIdx)) continue
+    const y = getStringY(displayIdx)
+
+    for (let f = 0; f <= NB_FRETS; f++) {
+      const noteIdx = getNoteIndex(dbIdx, f)
+      const interval = (noteIdx - rootIndex.value + 12) % 12
+      if (!intervals.includes(interval)) continue
+
+      const label = props.displayMode === 'function'
+        ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
+        : NOTES[noteIdx]
+
+      const x = f === 0 ? 0 : (fretPositions.value[f - 1] + fretPositions.value[f]) / 2
+      items.push({
+        x,
+        y,
+        label,
+        isRoot: interval === 0,
+        type: f === 0 ? 'open' : 'fretted',
+        interval,
+      })
+    }
+  }
+  return items
+})
+
+const displayNotes = computed(() => {
+  if (props.viewMode === 'full') return fullNotes.value
+  return positionNotes.value
+})
+
+const noteColor = (note) => {
+  if (note.type === 'muted') return ''
+  if (props.displayMode === 'function' && note.interval >= 0) {
+    return getIntervalColor(note.interval)
+  }
+  return ''
+}
 
 const hasBarres = computed(() => props.position?.barres?.length > 0)
 const barreFret = computed(() => {
@@ -102,7 +166,7 @@ watch(() => props.position, () => {
       ref="containerRef"
       :style="{ maxWidth: viewportWidth + 'px' }"
     >
-      <div v-if="!position" class="fretboard-empty">
+      <div v-if="!displayNotes.length" class="fretboard-empty">
         Sélectionne un accord pour commencer
       </div>
       <div
@@ -116,7 +180,6 @@ watch(() => props.position, () => {
           v-for="f in NB_FRETS"
           :key="'fl-' + f"
           class="fretboard__fret-line"
-          :class="{ 'fretboard__fret-line--start': f === 1 && position.baseFret <= 1 }"
           :style="{ left: fretPositions[f] + 'px' }"
         ></div>
 
@@ -135,7 +198,7 @@ watch(() => props.position, () => {
         >{{ f }}</div>
 
         <div
-          v-for="(note, i) in notes"
+          v-for="(note, i) in displayNotes"
           :key="i"
           class="fret-note-wrapper"
           :style="{ left: note.x + 'px', top: note.y + 'px' }"
@@ -146,11 +209,12 @@ watch(() => props.position, () => {
             :label="note.label"
             :is-root="note.isRoot"
             :type="note.type"
+            :custom-color="noteColor(note)"
           />
         </div>
 
         <div
-          v-if="hasBarres"
+          v-if="hasBarres && viewMode === 'position'"
           class="fretboard__barre"
           :style="{ left: (fretPositions[barreFret - 1] + fretPositions[barreFret]) / 2 + 'px' }"
         ></div>

@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import Fretboard from './components/Fretboard.vue'
 import ChordPanel from './components/ChordPanel.vue'
 import { useChordData } from './composables/useChordData'
+import { STRING_SETS } from './lib/music'
 
 const { getPositions, getSuffixesByCategory } = useChordData()
 
@@ -13,6 +14,9 @@ const currentVoicingIndex = ref(0)
 const selectedDiatonicChordIndex = ref(0)
 const theme = ref('dark')
 const displayMode = ref('note')
+const viewMode = ref('position')
+const intervalFilter = ref('all')
+const stringSetId = ref('all')
 
 const positions = computed(() => {
   return getPositions(selectedKey.value, selectedSuffix.value)
@@ -22,6 +26,11 @@ const currentPosition = computed(() => {
   if (positions.value.length === 0) return null
   const idx = Math.min(currentVoicingIndex.value, positions.value.length - 1)
   return positions.value[idx] || null
+})
+
+const stringSet = computed(() => {
+  const found = STRING_SETS.find(s => s.id === stringSetId.value)
+  return found ? found.strings : STRING_SETS[0].strings
 })
 
 function selectCategory(category) {
@@ -80,6 +89,9 @@ watch(selectedCategory, () => {
           :selected-diatonic-chord-index="selectedDiatonicChordIndex"
           :theme="theme"
           :display-mode="displayMode"
+          :view-mode="viewMode"
+          :interval-filter="intervalFilter"
+          :string-set-id="stringSetId"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"
@@ -88,13 +100,20 @@ watch(selectedCategory, () => {
           @next-voicing="currentVoicingIndex++"
           @update:theme="theme = $event"
           @update:display-mode="displayMode = $event"
+          @update:view-mode="viewMode = $event"
+          @update:interval-filter="intervalFilter = $event"
+          @update:string-set-id="stringSetId = $event"
         />
       </section>
       <section class="app-fretboard">
         <Fretboard
           :chord-key="selectedKey"
+          :chord-suffix="selectedSuffix"
           :position="currentPosition"
           :display-mode="displayMode"
+          :view-mode="viewMode"
+          :interval-filter="intervalFilter"
+          :string-set="stringSet"
         />
       </section>
     </main>

@@ -10,6 +10,71 @@ export const ROMAN_NUMERALS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
 
 export const INTERVAL_NAMES = ['R', 'm2', 'M2', 'm3', 'M3', 'P4', 'd5', 'P5', 'm6', 'M6', 'm7', 'M7']
 
+export const INTERVAL_COLORS = [
+  '#ef4444',
+  '#f87171',
+  '#b91c1c',
+  '#93c5fd',
+  '#1d4ed8',
+  '#fb923c',
+  '#a78bfa',
+  '#7e22ce',
+  '#fbcfe8',
+  '#db2777',
+  '#86efac',
+  '#16a34a',
+]
+
+export const CHORD_PATTERNS = {
+  major: [0, 4, 7],
+  minor: [0, 3, 7],
+  dim: [0, 3, 6],
+  aug: [0, 4, 8],
+  sus2: [0, 2, 7],
+  sus4: [0, 5, 7],
+  '5': [0, 7],
+  sus: [0, 5, 7],
+  '7': [0, 4, 7, 10],
+  maj7: [0, 4, 7, 11],
+  m7: [0, 3, 7, 10],
+  dim7: [0, 3, 6, 9],
+  m7b5: [0, 3, 6, 10],
+  aug7: [0, 4, 8, 10],
+  mMaj7: [0, 3, 7, 11],
+  '6': [0, 4, 7, 9],
+  m6: [0, 3, 7, 9],
+  '69': [0, 4, 7, 9, 2],
+  '9': [0, 4, 7, 10, 2],
+  maj9: [0, 4, 7, 11, 2],
+  m9: [0, 3, 7, 10, 2],
+  '11': [0, 4, 7, 10, 2, 5],
+  m11: [0, 3, 7, 10, 2, 5],
+  '13': [0, 4, 7, 10, 2, 5, 9],
+  maj13: [0, 4, 7, 11, 2, 5, 9],
+  add9: [0, 4, 7, 2],
+  madd9: [0, 3, 7, 2],
+  '7b5': [0, 4, 6, 10],
+  '7#9': [0, 4, 7, 10, 3],
+  '7b9': [0, 4, 7, 10, 1],
+  aug9: [0, 4, 8, 10, 2],
+  '9b5': [0, 4, 6, 10, 2],
+  mmaj7: [0, 3, 7, 11],
+  mmaj9: [0, 3, 7, 11, 2],
+  'maj7#5': [0, 4, 8, 11],
+  'maj7b5': [0, 4, 6, 11],
+}
+
+export const STRING_SETS = [
+  { id: 'all', label: 'Toutes', strings: [0, 1, 2, 3, 4, 5] },
+  { id: 'top3', label: '1-2-3', strings: [0, 1, 2] },
+  { id: 'top4', label: '1-2-3-4', strings: [0, 1, 2, 3] },
+  { id: 'mid4', label: '2-3-4-5', strings: [1, 2, 3, 4] },
+  { id: 'bot4', label: '3-4-5-6', strings: [2, 3, 4, 5] },
+  { id: 'bot3', label: '4-5-6', strings: [3, 4, 5] },
+  { id: 'top2', label: '1-2', strings: [0, 1] },
+  { id: 'bot2', label: '5-6', strings: [4, 5] },
+]
+
 export function getNoteName(stringIndex, fret) {
   return NOTES[(STANDARD_TUNING[stringIndex] + fret) % 12]
 }
@@ -18,6 +83,31 @@ export function getNoteIndex(stringIndex, fret) {
   return (STANDARD_TUNING[stringIndex] + fret) % 12
 }
 
-export function getIntervalLabel(noteIndex, rootIndex) {
-  return INTERVAL_NAMES[(noteIndex - rootIndex + 12) % 12]
+export function getIntervalLabel(noteIndex, rootIndex, chordSuffix) {
+  const interval = (noteIndex - rootIndex + 12) % 12
+  if (interval === 6) {
+    if (chordSuffix && /dim|°|b5|m7b5/.test(chordSuffix)) return 'b5'
+    return '#4'
+  }
+  return INTERVAL_NAMES[interval]
+}
+
+export function getIntervalColor(interval) {
+  return INTERVAL_COLORS[interval] || '#6b7280'
+}
+
+export function getChordIntervals(suffix) {
+  return CHORD_PATTERNS[suffix] || [0, 4, 7]
+}
+
+export function filterIntervalsByMode(intervals, mode) {
+  if (mode === 'all') return [...intervals]
+  const keep = { triad: new Set([0]), tetrad: new Set([0]) }
+  for (const i of intervals) {
+    if ([3, 4].includes(i)) { keep.triad.add(i); keep.tetrad.add(i) }
+    if ([6, 7, 8].includes(i)) { keep.triad.add(i); keep.tetrad.add(i) }
+    if ([2, 5, 9].includes(i)) { keep.triad.add(i); keep.tetrad.add(i) }
+    if ([10, 11].includes(i)) { keep.tetrad.add(i) }
+  }
+  return mode === 'all' ? intervals : [...keep[mode]].sort()
 }
