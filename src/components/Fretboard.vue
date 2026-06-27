@@ -31,10 +31,11 @@ const props = defineProps({
   cagedEnabled: { type: Boolean, default: false },
   scaleMode: { type: String, default: '' },
   instrument: { type: String, default: 'guitar' },
+  fretboardScale: { type: Number, default: 1 },
 })
 
 const NB_FRETS = 22
-const VISIBLE_FRETS = 12
+const VISIBLE_FRETS = 15
 
 const strCount = computed(() => INSTRUMENTS[props.instrument]?.strings || 6)
 const tuning = computed(() => INSTRUMENTS[props.instrument]?.tuning || [4, 9, 2, 7, 11, 4])
@@ -45,15 +46,17 @@ const containerRef = ref(null)
 const containerWidth = ref(typeof document !== 'undefined' ? document.body.clientWidth - 48 : 800)
 let resizeObserver = null
 function updateContainerWidth() {
-  if (containerRef.value?.parentElement) {
-    const w = containerRef.value.parentElement.clientWidth
+  const el = containerRef.value?.parentElement?.parentElement
+  if (el) {
+    const w = el.clientWidth
     if (w > 0) containerWidth.value = w
   }
 }
 const baseFretWidth = computed(() => {
-  if (containerWidth.value >= refPositions.value[4] + 60 + 24) return REF_BW
-  const factor = Math.max(0.35, (containerWidth.value - 24) / (refPositions.value[4] + 60))
-  return Math.round(REF_BW * factor)
+  const raw = containerWidth.value >= refPositions.value[4] + 60 + 24
+    ? REF_BW
+    : Math.round(REF_BW * Math.max(0.35, (containerWidth.value - 24) / (refPositions.value[4] + 60)))
+  return Math.round(raw * props.fretboardScale)
 })
 
 const {
@@ -67,6 +70,8 @@ const {
 const fretPositions = computed(() => computeFretPositions(baseFretWidth.value))
 
 const totalWidth = computed(() => fretPositions.value[NB_FRETS] + baseFretWidth.value)
+const totalHeight = computed(() => getTotalHeight(strCount.value) * props.fretboardScale)
+const scaledGetStringY = (idx) => getStringY(idx) * props.fretboardScale
 const viewportWidth = computed(() => Math.min(
   fretPositions.value[VISIBLE_FRETS] + 60,
   Math.max(containerWidth.value - 24, fretPositions.value[4] + 60)
@@ -74,9 +79,10 @@ const viewportWidth = computed(() => Math.min(
 
 onMounted(() => {
   updateContainerWidth()
-  if (containerRef.value?.parentElement && !resizeObserver) {
+  const target = containerRef.value?.parentElement?.parentElement
+  if (target && !resizeObserver) {
     resizeObserver = new ResizeObserver(updateContainerWidth)
-    resizeObserver.observe(containerRef.value.parentElement)
+    resizeObserver.observe(target)
   }
 })
 onUnmounted(() => {
@@ -114,7 +120,7 @@ const cagedGhostNotes = computed(() => {
     if (fret > NB_FRETS) continue
 
     const displayIdx = 5 - dbIdx
-    const y = getStringY(displayIdx)
+    const y = scaledGetStringY(displayIdx)
     const x = fret === 0 ? 0 : getNoteX(fretPositions.value, fret)
 
     ghosts.push({
@@ -140,11 +146,11 @@ const positionNotes = computed(() => {
   for (let i = 0; i < sc; i++) {
     const fret = pos.frets[i]
     const displayIdx = sc - 1 - i
-    const y = getStringY(displayIdx)
+    const y = scaledGetStringY(displayIdx)
 
     if (fret === -1) {
       items.push({
-        x: -24, y: getStringY(displayIdx),
+        x: -24, y: scaledGetStringY(displayIdx),
         label: 'X', isRoot: false, type: 'muted', interval: -1, degree: -1,
       })
     } else if (fret === 0) {
@@ -190,7 +196,7 @@ const fullNotes = computed(() => {
   for (let dbIdx = 0; dbIdx < sc; dbIdx++) {
     const displayIdx = sc - 1 - dbIdx
     if (!effectiveStringSet.value.includes(displayIdx)) continue
-    const y = getStringY(displayIdx)
+    const y = scaledGetStringY(displayIdx)
 
     for (let f = 0; f <= NB_FRETS; f++) {
       const noteIdx = getNoteIndex(dbIdx, f, tuning.value)
@@ -248,7 +254,7 @@ const harmonizationNotes = computed(() => {
       return order.indexOf(a) - order.indexOf(b)
     })
     const deg = degrees[0]
-    const y = getStringY(displayIdx)
+    const y = scaledGetStringY(displayIdx)
     const x = f === 0 ? 0 : (fretPositions.value[f - 1] + fretPositions.value[f]) / 2
     const label = props.displayMode === 'note' ? NOTES[noteIdx] : ROMAN_NUMERALS[deg]
     items.push({
@@ -305,7 +311,15 @@ watch(() => props.position, () => {
       <div
         v-else
         class="fretboard"
-        :style="{ width: totalWidth + 'px', height: getTotalHeight(strCount) + 'px' }"
+        :style="{
+          width: totalWidth + 'px',
+          height: totalHeight + 'px',
+          '--fret-note-size': (36 * fretboardScale) + 'px',
+          '--fret-note-font': (12 * fretboardScale) + 'px',
+          '--fret-note-open-size': (30 * fretboardScale) + 'px',
+          '--fret-note-open-font': (10 * fretboardScale) + 'px',
+          '--fret-note-muted-font': (14 * fretboardScale) + 'px',
+        }"
       >
         <div class="fretboard__nut"></div>
 
@@ -320,7 +334,7 @@ watch(() => props.position, () => {
           v-for="s in strCount"
           :key="'sl-' + s"
           class="fretboard__string"
-          :style="{ top: getStringY(s - 1) + 'px' }"
+          :style="{ top: scaledGetStringY(s - 1) + 'px' }"
         ></div>
 
         <div
@@ -402,7 +416,7 @@ watch(() => props.position, () => {
   position: absolute;
   top: 0;
   left: 0;
-  width: 8px;
+  width: 10px;
   height: 100%;
   background: var(--nut, #8b8b8b);
   z-index: 2;
@@ -412,7 +426,7 @@ watch(() => props.position, () => {
 .fretboard__fret-line {
   position: absolute;
   top: 0;
-  width: 2px;
+  width: 3px;
   height: 100%;
   background: var(--fret-line, #3a3a4a);
   z-index: 1;
@@ -422,7 +436,7 @@ watch(() => props.position, () => {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 1.5px;
+  height: 2.5px;
   background: var(--string-line, #555568);
   z-index: 1;
 }
@@ -446,10 +460,10 @@ watch(() => props.position, () => {
 .fretboard__barre {
   position: absolute;
   top: 50%;
-  width: 4px;
+  width: 6px;
   height: 220px;
   background: var(--barre-bg, rgba(59, 130, 246, 0.2));
-  border-radius: 2px;
+  border-radius: 3px;
   transform: translate(-50%, -50%);
   z-index: 0;
 }

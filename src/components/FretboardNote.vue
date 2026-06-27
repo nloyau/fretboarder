@@ -33,8 +33,8 @@ defineProps({
 <style scoped>
 .fret-note {
   position: absolute;
-  width: 36px;
-  height: 36px;
+  width: var(--fret-note-size, 36px);
+  height: var(--fret-note-size, 36px);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -47,7 +47,7 @@ defineProps({
 .fret-note--fretted {
   background: var(--note-other, #3b82f6);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fret-note-font, 12px);
   font-weight: 700;
 }
 
@@ -58,7 +58,7 @@ defineProps({
 
 .fret-note--colored {
   color: #fff;
-  font-size: 11px;
+  font-size: var(--fret-note-font, 12px);
   font-weight: 700;
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
 }
@@ -67,10 +67,10 @@ defineProps({
   background: transparent;
   border: 2.5px solid var(--note-open, #10b981);
   color: var(--note-open, #10b981);
-  font-size: 10px;
+  font-size: var(--fret-note-open-font, 10px);
   font-weight: 700;
-  width: 30px;
-  height: 30px;
+  width: var(--fret-note-open-size, 30px);
+  height: var(--fret-note-open-size, 30px);
 }
 
 .fret-note--open.fret-note--root {
@@ -82,7 +82,7 @@ defineProps({
   background: transparent;
   border: 2px solid rgba(255, 255, 255, 0.25);
   color: rgba(255, 255, 255, 0.35);
-  font-size: 11px;
+  font-size: var(--fret-note-font, 12px);
   font-weight: 600;
 }
 
@@ -94,7 +94,7 @@ defineProps({
 .fret-note--muted {
   background: transparent;
   color: var(--note-muted, #6b7280);
-  font-size: 14px;
+  font-size: var(--fret-note-muted-font, 14px);
   font-weight: 700;
   width: auto;
   height: auto;

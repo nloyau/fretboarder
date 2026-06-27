@@ -43,6 +43,7 @@ const props = defineProps({
   displayKey: { type: String, default: 'C' },
   displaySuffix: { type: String, default: 'major' },
   instrument: { type: String, default: 'guitar' },
+  fretboardScale: { type: Number, default: 1 },
 })
 
 const sectionOpen = ref({ selection: false, visualisation: false, outils: false, aide: false })
@@ -133,6 +134,7 @@ const emit = defineEmits([
   'select-substitution',
   'select-favorite',
   'update:instrument',
+  'update:fretboard-scale',
 ])
 
 const categoryLabels = {
@@ -149,6 +151,7 @@ const themeLabels = {
   dark: 'Sombre',
   wood: 'Bois',
   metal: 'Métal',
+  light: 'Clair',
 }
 
 const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonization', 'cadences', 'board']
@@ -332,6 +335,19 @@ function handleViewMode(mode) {
         :class="{ 'panel__tb-btn--active': theme === tKey }"
         @click="emit('update:theme', tKey)"
       >{{ tLabel }}</button>
+      <span class="panel__tb-sep"></span>
+      <label class="panel__tb-range">
+        <span class="panel__tb-range-label">Taille</span>
+        <input
+          type="range"
+          min="0.5"
+          max="1.5"
+          step="0.05"
+          :value="fretboardScale"
+          @input="emit('update:fretboard-scale', parseFloat($event.target.value))"
+        />
+        <span class="panel__tb-range-val">{{ Math.round(fretboardScale * 100) }}%</span>
+      </label>
     </div>
 
     <!-- ============ SÉLECTION ============ -->
@@ -852,6 +868,54 @@ function handleViewMode(mode) {
   width: 1px;
   height: 18px;
   background: var(--border-color, #333);
+}
+
+.panel__tb-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-secondary, #aaa);
+}
+
+.panel__tb-range-label {
+  white-space: nowrap;
+}
+
+.panel__tb-range input[type="range"] {
+  width: 64px;
+  height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--border-color, #444);
+  border-radius: 2px;
+  cursor: pointer;
+  margin: 0;
+}
+
+.panel__tb-range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tab-active, #3b82f6);
+  border: none;
+  cursor: pointer;
+}
+
+.panel__tb-range input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tab-active, #3b82f6);
+  border: none;
+  cursor: pointer;
+}
+
+.panel__tb-range-val {
+  min-width: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Accordéon */

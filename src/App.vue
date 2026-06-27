@@ -27,6 +27,7 @@ function savePrefs() {
     scaleType: scaleType.value,
     selectedKey: selectedKey.value,
     cagedEnabled: cagedEnabled.value,
+    fretboardScale: fretboardScale.value,
   }))
 }
 
@@ -45,6 +46,7 @@ const viewMode = ref(prefs.viewMode || 'position')
 const intervalFilter = ref(prefs.intervalFilter || 'all')
 const stringSetId = ref(prefs.stringSetId || 'all')
 const cagedEnabled = ref(prefs.cagedEnabled || false)
+const fretboardScale = ref(prefs.fretboardScale || 1)
 const cachedViewMode = ref(null)
 const cagedShape = computed(() => {
   if (!cagedEnabled.value || !currentPosition.value) return null
@@ -210,7 +212,7 @@ watch(instrument, (val, oldVal) => {
 })
 
 watch(
-  [instrument, theme, displayMode, viewMode, intervalFilter, stringSetId, scaleType, selectedKey, cagedEnabled],
+  [instrument, theme, displayMode, viewMode, intervalFilter, stringSetId, scaleType, selectedKey, cagedEnabled, fretboardScale],
   savePrefs,
   { immediate: false }
 )
@@ -220,7 +222,7 @@ watch(
   <div class="app" :data-theme="theme">
     <header class="app-header">
       <h1 class="app-title">Fretboarder</h1>
-      <span class="app-version">v1.4.1.3</span>
+      <span class="app-version">v1.5.2.0</span>
     </header>
     <main class="app-main">
       <section class="app-panel">
@@ -247,6 +249,8 @@ watch(
           :scale-category="scaleCategory"
           :display-key="displayKey"
           :display-suffix="displaySuffix"
+          :fretboard-scale="fretboardScale"
+          @update:fretboard-scale="fretboardScale = $event"
           @update:cadence-genre="cadenceGenre = $event"
           @update:scale-category="scaleCategory = $event"
           @select-category="selectCategory"
@@ -314,6 +318,7 @@ watch(
           :caged-enabled="cagedEnabled"
           :scale-mode="selectedMode"
           :instrument="instrument"
+          :fretboard-scale="fretboardScale"
         />
       </section>
     </main>
