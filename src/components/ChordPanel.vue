@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
 import {
-  STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
+  NOTES, STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
   SCALES, SCALE_CATEGORIES, MODE_LABELS, CADENCE_GENRES, CADENCE_PATTERNS, getCadenceChord,
 } from '../lib/music'
 
