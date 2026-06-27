@@ -107,13 +107,18 @@ const chordName = computed(() => {
   return `${props.selectedKey} ${suffixLabel}`
 })
 
+const useSevenths = computed(() =>
+  props.intervalFilter === 'tetrad' || props.intervalFilter === 'all'
+)
+
 const degreeLegend = computed(() => {
   if (props.selectedCategory !== 'harmonization') return []
-  const chords = getDiatonicChords(props.selectedKey, props.scaleType)
+  const chords = getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value)
   return chords.map((chord, i) => ({
     roman: chord.roman,
     color: DEGREE_COLORS[i],
     label: `${chord.key}${chord.suffix === 'major' ? '' : ' ' + chord.suffix}`,
+    function: chord.function,
     hasPositions: chord.hasPositions,
   }))
 })

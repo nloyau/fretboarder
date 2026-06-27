@@ -23,8 +23,12 @@ const props = defineProps({
 
 const voicingIndex = reactive({})
 
+const useSevenths = computed(() =>
+  props.intervalFilter === 'tetrad' || props.intervalFilter === 'all'
+)
+
 const diatonicChords = computed(() => {
-  return getDiatonicChords(props.selectedKey, props.scaleType)
+  return getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value)
 })
 
 const degreeData = computed(() => {
@@ -117,6 +121,10 @@ function nextVoicing(i) {
         ></span>
         <span class="harmonization__degree-roman">{{ deg.chord.roman }}</span>
         <span class="harmonization__degree-name">{{ chordLabel(deg.chord) }}</span>
+        <span
+          v-if="displayMode === 'function' && deg.chord.function"
+          class="harmonization__function-badge"
+        >{{ deg.chord.function }}</span>
       </div>
 
       <div v-if="deg.position" class="harmonization__mini">
@@ -289,6 +297,16 @@ function nextVoicing(i) {
   font-family: monospace;
   min-width: 32px;
   text-align: center;
+}
+
+.harmonization__function-badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary, #aaa);
+  font-weight: 500;
+  letter-spacing: 0.3px;
 }
 
 .harmonization__not-found {

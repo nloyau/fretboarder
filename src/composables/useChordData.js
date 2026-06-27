@@ -36,18 +36,19 @@ export function useChordData() {
     return suffixes.filter(s => hasChord(key, s))
   }
 
-  function getDiatonicChords(key, scaleType) {
+  function getDiatonicChords(key, scaleType, useSevenths = false) {
     const type = SCALE_TYPES[scaleType] || SCALE_TYPES.major
     const rootIndex = NOTES.indexOf(key)
     return type.intervals.map((interval, i) => {
       const noteIndex = (rootIndex + interval) % 12
       const note = NOTES[noteIndex]
-      const quality = type.qualities[i]
+      const suffix = useSevenths && type.sevenths ? type.sevenths[i] : type.qualities[i]
       return {
         key: note,
-        suffix: quality,
+        suffix,
         roman: type.roman[i],
-        hasPositions: hasChord(note, quality),
+        function: type.functions ? type.functions[i] : '',
+        hasPositions: hasChord(note, suffix),
       }
     })
   }
