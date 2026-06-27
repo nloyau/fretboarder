@@ -1237,15 +1237,4 @@ function handleViewMode(mode) {
 .toast-enter-from { opacity: 0; transform: translateX(-50%) translateY(16px); }
 .toast-leave-to { opacity: 0; transform: translateX(-50%) translateY(8px); }
 
-@media print {
-  .panel__categories,
-  .panel__toolbar,
-  .panel__accordion:not(:has(.panel__board-grid)) {
-    display: none !important;
-  }
-  .panel__board-card {
-    break-inside: avoid;
-    cursor: default;
-  }
-}
 </style>

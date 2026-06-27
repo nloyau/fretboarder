@@ -145,3 +145,40 @@ button {
       #22222e 100%
     );
 }
+
+@media print {
+  @page { margin: 1.5cm; }
+
+  .app-header,
+  .app-fretboard,
+  .panel__categories,
+  .panel__toolbar,
+  .panel__accordion:not(:has(.panel__board-grid)),
+  .panel__toast {
+    display: none !important;
+  }
+
+  .panel__board-card {
+    break-inside: avoid;
+    cursor: default;
+  }
+
+  .panel__board-card:hover {
+    border-color: #333 !important;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .app-main {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .app-panel {
+    max-width: none !important;
+    margin: 0 !important;
+  }
+}
