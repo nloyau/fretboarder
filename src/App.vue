@@ -11,6 +11,8 @@ const selectedCategory = ref('simple')
 const selectedSuffix = ref('major')
 const currentVoicingIndex = ref(0)
 const selectedDiatonicChordIndex = ref(0)
+const theme = ref('dark')
+const displayMode = ref('note')
 
 const positions = computed(() => {
   return getPositions(selectedKey.value, selectedSuffix.value)
@@ -62,18 +64,12 @@ watch(selectedCategory, () => {
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :data-theme="theme">
     <header class="app-header">
       <h1 class="app-title">Fretboarder</h1>
       <span class="app-version">v0.1</span>
     </header>
     <main class="app-main">
-      <section class="app-fretboard">
-        <Fretboard
-          :chord-key="selectedKey"
-          :position="currentPosition"
-        />
-      </section>
       <section class="app-panel">
         <ChordPanel
           :selected-key="selectedKey"
@@ -82,12 +78,23 @@ watch(selectedCategory, () => {
           :current-voicing-index="currentVoicingIndex"
           :total-voicings="positions.length"
           :selected-diatonic-chord-index="selectedDiatonicChordIndex"
+          :theme="theme"
+          :display-mode="displayMode"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"
           @select-diatonic-chord="selectDiatonicChord"
           @prev-voicing="currentVoicingIndex--"
           @next-voicing="currentVoicingIndex++"
+          @update:theme="theme = $event"
+          @update:display-mode="displayMode = $event"
+        />
+      </section>
+      <section class="app-fretboard">
+        <Fretboard
+          :chord-key="selectedKey"
+          :position="currentPosition"
+          :display-mode="displayMode"
         />
       </section>
     </main>
@@ -99,45 +106,49 @@ watch(selectedCategory, () => {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--bg-primary, #14141e);
+  color: var(--text-primary, #d0d0d0);
+  transition: background 0.3s, color 0.3s;
 }
 
 .app-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 20px;
-  border-bottom: 1px solid #2a2a3a;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--header-border, #2a2a3a);
+  background: var(--bg-secondary, #1a1a28);
 }
 
 .app-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
-  color: #e0e0e0;
+  color: var(--text-primary, #e0e0e0);
   margin: 0;
 }
 
 .app-version {
   font-size: 11px;
-  color: #555;
+  color: var(--text-secondary, #555);
   font-family: monospace;
 }
 
 .app-main {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px;
+  gap: 24px;
+  padding: 20px 24px 32px;
   flex: 1;
+}
+
+.app-panel {
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
 }
 
 .app-fretboard {
   display: flex;
   justify-content: center;
-}
-
-.app-panel {
-  max-width: 720px;
-  margin: 0 auto;
-  width: 100%;
 }
 </style>

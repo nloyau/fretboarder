@@ -1,12 +1,13 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import FretboardNote from './FretboardNote.vue'
-import { getNoteIndex, NOTES } from '../lib/music'
+import { getNoteIndex, getIntervalLabel, NOTES } from '../lib/music'
 import { useFretboardGeometry } from '../composables/useFretboardGeometry'
 
 const props = defineProps({
   chordKey: { type: String, default: '' },
   position: { type: Object, default: null },
+  displayMode: { type: String, default: 'note' },
 })
 
 const NB_FRETS = 22
@@ -19,14 +20,13 @@ const {
   getTotalWidth,
   getTotalHeight,
   STRING_COUNT,
-  TOP_PADDING,
 } = useFretboardGeometry(NB_FRETS)
 
 const containerRef = ref(null)
 const fretPositions = computed(() => computeFretPositions())
 
 const totalWidth = computed(() => fretPositions.value[NB_FRETS])
-const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 30)
+const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 60)
 
 const notes = computed(() => {
   if (!props.position) return []
@@ -40,13 +40,22 @@ const notes = computed(() => {
     const y = getStringY(displayIdx)
 
     if (fret === -1) {
-      items.push({ x: -20, y: 6, label: 'X', isRoot: false, type: 'muted' })
+      items.push({
+        x: -24,
+        y: getStringY(displayIdx),
+        label: 'X',
+        isRoot: false,
+        type: 'muted',
+      })
     } else if (fret === 0) {
       const noteIdx = getNoteIndex(i, 0)
+      const label = props.displayMode === 'function'
+        ? getIntervalLabel(noteIdx, rootIndex)
+        : NOTES[noteIdx]
       items.push({
         x: 0,
-        y: y - 17,
-        label: NOTES[noteIdx],
+        y: y - 22,
+        label,
         isRoot: noteIdx === rootIndex,
         type: 'open',
       })
@@ -54,10 +63,13 @@ const notes = computed(() => {
       const actualFret = pos.baseFret + fret - 1
       const x = getNoteX(fretPositions.value, actualFret)
       const noteIdx = getNoteIndex(i, actualFret)
+      const label = props.displayMode === 'function'
+        ? getIntervalLabel(noteIdx, rootIndex)
+        : NOTES[noteIdx]
       items.push({
         x,
         y,
-        label: NOTES[noteIdx],
+        label,
         isRoot: noteIdx === rootIndex,
         type: 'fretted',
       })
@@ -67,7 +79,10 @@ const notes = computed(() => {
 })
 
 const hasBarres = computed(() => props.position?.barres?.length > 0)
-const barreFret = computed(() => hasBarres.value ? props.position.barres[0] + props.position.baseFret - 1 : 0)
+const barreFret = computed(() => {
+  if (!props.position || !props.position.barres.length) return 0
+  return props.position.barres[0] + props.position.baseFret - 1
+})
 
 watch(() => props.position, () => {
   nextTick(() => {
@@ -117,7 +132,7 @@ watch(() => props.position, () => {
           :key="'fn-' + f"
           class="fretboard__fret-number"
           :style="{ left: fretPositions[f] + 'px' }"
-        >{{ f + (position && position.baseFret > 1 ? position.baseFret - 1 : 0) }}</div>
+        >{{ f }}</div>
 
         <div
           v-for="(note, i) in notes"
@@ -137,7 +152,7 @@ watch(() => props.position, () => {
         <div
           v-if="hasBarres"
           class="fretboard__barre"
-          :style="{ left: (fretPositions[barreFret - 1] + fretPositions[barreFret]) / 2 - 1.5 + 'px' }"
+          :style="{ left: (fretPositions[barreFret - 1] + fretPositions[barreFret]) / 2 + 'px' }"
         ></div>
       </div>
     </div>
@@ -153,16 +168,17 @@ watch(() => props.position, () => {
 .fretboard-viewport {
   overflow-x: auto;
   overflow-y: hidden;
-  border-radius: 8px;
-  background: #1e1e2a;
-  border: 1px solid #333;
+  border-radius: 10px;
+  background: var(--fretboard-bg, #1e1e2a);
+  border: 1px solid var(--border-color, #333);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
 }
 
 .fretboard-empty {
-  padding: 60px 40px;
+  padding: 80px 60px;
   text-align: center;
-  color: #666;
-  font-size: 14px;
+  color: var(--text-secondary, #666);
+  font-size: 16px;
 }
 
 .fretboard {
@@ -174,19 +190,19 @@ watch(() => props.position, () => {
   position: absolute;
   top: 0;
   left: 0;
-  width: 6px;
+  width: 8px;
   height: 100%;
-  background: #8b8b8b;
+  background: var(--nut, #8b8b8b);
   z-index: 2;
-  border-radius: 1px 0 0 1px;
+  border-radius: 2px 0 0 2px;
 }
 
 .fretboard__fret-line {
   position: absolute;
   top: 0;
-  width: 1.5px;
+  width: 2px;
   height: 100%;
-  background: #3a3a4a;
+  background: var(--fret-line, #3a3a4a);
   z-index: 1;
 }
 
@@ -195,15 +211,15 @@ watch(() => props.position, () => {
   left: 0;
   width: 100%;
   height: 1.5px;
-  background: #555568;
+  background: var(--string-line, #555568);
   z-index: 1;
 }
 
 .fretboard__fret-number {
   position: absolute;
-  bottom: 6px;
-  font-size: 10px;
-  color: #666;
+  bottom: 8px;
+  font-size: 11px;
+  color: var(--text-secondary, #666);
   transform: translateX(-50%);
   font-family: monospace;
   user-select: none;
@@ -218,9 +234,9 @@ watch(() => props.position, () => {
 .fretboard__barre {
   position: absolute;
   top: 50%;
-  width: 3px;
-  height: 140px;
-  background: rgba(59, 130, 246, 0.25);
+  width: 4px;
+  height: 220px;
+  background: var(--barre-bg, rgba(59, 130, 246, 0.2));
   border-radius: 2px;
   transform: translate(-50%, -50%);
   z-index: 0;

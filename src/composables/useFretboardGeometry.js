@@ -1,9 +1,9 @@
 export function useFretboardGeometry(nbFrets = 22) {
   const STRING_COUNT = 6
-  const STRING_SPACING = 32
-  const BASE_FRET_WIDTH = 55
-  const TOP_PADDING = 24
-  const BOTTOM_PADDING = 24
+  const STRING_SPACING = 46
+  const BASE_FRET_WIDTH = 76
+  const TOP_PADDING = 30
+  const BOTTOM_PADDING = 28
 
   function computeFretPositions() {
     const positions = [0]
@@ -21,7 +21,7 @@ export function useFretboardGeometry(nbFrets = 22) {
   }
 
   function getNoteX(fretPositions, actualFret) {
-    if (actualFret <= 0) return -4
+    if (actualFret <= 0) return 0
     return (fretPositions[actualFret - 1] + fretPositions[actualFret]) / 2
   }
 

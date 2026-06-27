@@ -26,8 +26,8 @@ defineProps({
 <style scoped>
 .fret-note {
   position: absolute;
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -38,36 +38,36 @@ defineProps({
 }
 
 .fret-note--fretted {
-  background: #3b82f6;
+  background: var(--note-other, #3b82f6);
   color: #fff;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .fret-note--fretted.fret-note--root {
-  background: #ef4444;
-  box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+  background: var(--note-root, #ef4444);
+  box-shadow: 0 0 8px var(--note-root-glow, rgba(239, 68, 68, 0.5));
 }
 
 .fret-note--open {
   background: transparent;
-  border: 2px solid #10b981;
-  color: #10b981;
-  font-size: 9px;
+  border: 2.5px solid var(--note-open, #10b981);
+  color: var(--note-open, #10b981);
+  font-size: 10px;
   font-weight: 700;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
 }
 
 .fret-note--open.fret-note--root {
-  border-color: #f59e0b;
-  color: #f59e0b;
+  border-color: var(--note-open-root, #f59e0b);
+  color: var(--note-open-root, #f59e0b);
 }
 
 .fret-note--muted {
   background: transparent;
-  color: #6b7280;
-  font-size: 12px;
+  color: var(--note-muted, #6b7280);
+  font-size: 14px;
   font-weight: 700;
   width: auto;
   height: auto;
@@ -76,5 +76,6 @@ defineProps({
 .fret-note__label {
   line-height: 1;
   user-select: none;
+  letter-spacing: 0;
 }
 </style>

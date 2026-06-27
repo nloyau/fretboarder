@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
-import { NOTES } from '../lib/music'
 
 const {
   categories,
@@ -17,6 +16,8 @@ const props = defineProps({
   currentVoicingIndex: { type: Number, default: 0 },
   totalVoicings: { type: Number, default: 0 },
   selectedDiatonicChordIndex: { type: Number, default: 0 },
+  theme: { type: String, default: 'dark' },
+  displayMode: { type: String, default: 'note' },
 })
 
 const emit = defineEmits([
@@ -26,6 +27,8 @@ const emit = defineEmits([
   'select-diatonic-chord',
   'prev-voicing',
   'next-voicing',
+  'update:theme',
+  'update:display-mode',
 ])
 
 const categoryLabels = {
@@ -33,6 +36,12 @@ const categoryLabels = {
   diatonic: 'Variante gammes',
   seventh: 'Accords 7e',
   extended: 'Accords enrichis',
+}
+
+const themeLabels = {
+  dark: 'Sombre',
+  wood: 'Bois',
+  metal: 'Métal',
 }
 
 const categoryKeys = Object.keys(categoryLabels)
@@ -57,24 +66,43 @@ const chordName = computed(() => {
   const suffixLabel = props.selectedSuffix === 'major' ? '' : props.selectedSuffix
   return `${props.selectedKey} ${suffixLabel}`
 })
-
-function isChordAvailable(suffix) {
-  return true
-}
 </script>
 
 <template>
   <div class="panel">
-    <div class="panel__categories">
-      <button
-        v-for="cat in categoryKeys"
-        :key="cat"
-        class="panel__tab"
-        :class="{ 'panel__tab--active': selectedCategory === cat }"
-        @click="emit('select-category', cat)"
-      >
-        {{ categoryLabels[cat] }}
-      </button>
+    <div class="panel__row">
+      <div class="panel__categories">
+        <button
+          v-for="cat in categoryKeys"
+          :key="cat"
+          class="panel__tab"
+          :class="{ 'panel__tab--active': selectedCategory === cat }"
+          @click="emit('select-category', cat)"
+        >
+          {{ categoryLabels[cat] }}
+        </button>
+      </div>
+
+      <div class="panel__settings">
+        <div class="panel__theme-group">
+          <button
+            v-for="(tLabel, tKey) in themeLabels"
+            :key="tKey"
+            class="panel__theme-btn"
+            :class="{ 'panel__theme-btn--active': theme === tKey }"
+            @click="emit('update:theme', tKey)"
+          >
+            {{ tLabel }}
+          </button>
+        </div>
+
+        <button
+          class="panel__mode-btn"
+          @click="emit('update:display-mode', displayMode === 'note' ? 'function' : 'note')"
+        >
+          {{ displayMode === 'note' ? 'Notes' : 'Fonctions' }}
+        </button>
+      </div>
     </div>
 
     <template v-if="selectedCategory !== 'diatonic'">
@@ -170,7 +198,15 @@ function isChordAvailable(suffix) {
 .panel {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+.panel__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .panel__categories {
@@ -180,25 +216,78 @@ function isChordAvailable(suffix) {
 }
 
 .panel__tab {
-  padding: 6px 14px;
-  border: 1px solid #333;
+  padding: 7px 16px;
+  border: 1px solid var(--border-color, #333);
   border-radius: 6px;
-  background: #1e1e2a;
-  color: #999;
-  font-size: 12px;
+  background: var(--bg-tertiary, #1e1e2a);
+  color: var(--text-secondary, #999);
+  font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .panel__tab:hover {
-  background: #2a2a3e;
-  color: #ccc;
+  background: var(--bg-hover, #2a2a3e);
+  color: var(--text-primary, #ccc);
 }
 
 .panel__tab--active {
-  background: #3b82f6;
+  background: var(--tab-active, #3b82f6);
   color: #fff;
-  border-color: #3b82f6;
+  border-color: var(--tab-active, #3b82f6);
+}
+
+.panel__settings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.panel__theme-group {
+  display: flex;
+  gap: 3px;
+  background: var(--bg-secondary, #1a1a28);
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.panel__theme-btn {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary, #888);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.panel__theme-btn:hover {
+  color: var(--text-primary, #ccc);
+}
+
+.panel__theme-btn--active {
+  background: var(--suffix-active, #6366f1);
+  color: #fff;
+}
+
+.panel__mode-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--border-color, #444);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #aaa);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.panel__mode-btn:hover {
+  background: var(--bg-hover, #2a2a3e);
+  color: var(--text-primary, #ddd);
 }
 
 .panel__section {
@@ -209,7 +298,7 @@ function isChordAvailable(suffix) {
 
 .panel__label {
   font-size: 11px;
-  color: #666;
+  color: var(--text-secondary, #666);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -221,26 +310,26 @@ function isChordAvailable(suffix) {
 }
 
 .panel__key {
-  padding: 4px 8px;
-  border: 1px solid #333;
+  padding: 5px 10px;
+  border: 1px solid var(--border-color, #333);
   border-radius: 4px;
   background: transparent;
-  color: #888;
-  font-size: 11px;
+  color: var(--text-secondary, #888);
+  font-size: 12px;
   cursor: pointer;
   transition: all 0.15s;
   font-family: monospace;
 }
 
 .panel__key:hover {
-  background: #2a2a3e;
-  color: #ccc;
+  background: var(--bg-hover, #2a2a3e);
+  color: var(--text-primary, #ccc);
 }
 
 .panel__key--active {
-  background: #3b82f6;
+  background: var(--tab-active, #3b82f6);
   color: #fff;
-  border-color: #3b82f6;
+  border-color: var(--tab-active, #3b82f6);
 }
 
 .panel__suffixes {
@@ -250,26 +339,26 @@ function isChordAvailable(suffix) {
 }
 
 .panel__suffix {
-  padding: 4px 10px;
-  border: 1px solid #333;
+  padding: 5px 12px;
+  border: 1px solid var(--border-color, #333);
   border-radius: 4px;
   background: transparent;
-  color: #888;
-  font-size: 11px;
+  color: var(--text-secondary, #888);
+  font-size: 12px;
   cursor: pointer;
   transition: all 0.15s;
   font-family: monospace;
 }
 
 .panel__suffix:hover {
-  background: #2a2a3e;
-  color: #ccc;
+  background: var(--bg-hover, #2a2a3e);
+  color: var(--text-primary, #ccc);
 }
 
 .panel__suffix--active {
-  background: #6366f1;
+  background: var(--suffix-active, #6366f1);
   color: #fff;
-  border-color: #6366f1;
+  border-color: var(--suffix-active, #6366f1);
 }
 
 .panel__diatonic {
@@ -283,25 +372,25 @@ function isChordAvailable(suffix) {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 8px 12px;
-  border: 1px solid #333;
+  padding: 8px 14px;
+  border: 1px solid var(--border-color, #333);
   border-radius: 6px;
-  background: #1e1e2a;
-  color: #999;
+  background: var(--bg-tertiary, #1e1e2a);
+  color: var(--text-secondary, #999);
   cursor: pointer;
   transition: all 0.15s;
-  min-width: 56px;
+  min-width: 62px;
 }
 
 .panel__diatonic-chord:hover {
-  background: #2a2a3e;
-  border-color: #555;
+  background: var(--bg-hover, #2a2a3e);
+  border-color: var(--text-secondary, #555);
 }
 
 .panel__diatonic-chord--active {
-  background: #6366f1;
+  background: var(--suffix-active, #6366f1);
   color: #fff;
-  border-color: #6366f1;
+  border-color: var(--suffix-active, #6366f1);
 }
 
 .panel__diatonic-chord--disabled {
@@ -310,12 +399,12 @@ function isChordAvailable(suffix) {
 }
 
 .panel__diatonic-roman {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .panel__diatonic-name {
-  font-size: 9px;
+  font-size: 10px;
   opacity: 0.85;
 }
 
@@ -323,26 +412,26 @@ function isChordAvailable(suffix) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 8px;
-  border-radius: 6px;
-  background: #1a1a28;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--voicing-bg, #1a1a28);
 }
 
 .panel__voicing-btn {
-  padding: 4px 10px;
-  border: 1px solid #444;
+  padding: 6px 14px;
+  border: 1px solid var(--border-color, #444);
   border-radius: 4px;
   background: transparent;
-  color: #aaa;
+  color: var(--text-secondary, #aaa);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   transition: all 0.15s;
 }
 
 .panel__voicing-btn:hover:not(:disabled) {
-  background: #2a2a3e;
-  border-color: #666;
+  background: var(--bg-hover, #2a2a3e);
+  border-color: var(--text-primary, #666);
 }
 
 .panel__voicing-btn:disabled {
@@ -351,8 +440,8 @@ function isChordAvailable(suffix) {
 }
 
 .panel__voicing-label {
-  font-size: 13px;
-  color: #ccc;
+  font-size: 14px;
+  color: var(--text-primary, #ccc);
   font-weight: 500;
 }
 </style>
