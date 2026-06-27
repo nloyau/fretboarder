@@ -1,14 +1,17 @@
 <script setup>
 import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
-import { NOTES, getNoteIndex } from '../lib/music'
+import { INSTRUMENTS, NOTES, getNoteIndex } from '../lib/music'
 
 const { getPositions } = useChordData()
 
 const props = defineProps({
   chordKey: { type: String, default: 'C' },
   chordSuffix: { type: String, default: 'major' },
+  instrument: { type: String, default: 'guitar' },
 })
+
+const stringCount = computed(() => INSTRUMENTS[props.instrument]?.strings || 6)
 
 const sSize = 10
 const fWidth = 14
@@ -17,10 +20,10 @@ const padT = 8
 const fretCount = 5
 const noteR = 4.5
 const svgW = padL + fretCount * fWidth + fWidth / 2 + 4
-const svgH = padT + 5 * sSize + padT
+const svgH = padT + (stringCount.value - 1) * sSize + padT * 2
 
 const position = computed(() => {
-  const positions = getPositions(props.chordKey, props.chordSuffix)
+  const positions = getPositions(props.chordKey, props.chordSuffix, props.instrument)
   return positions[0] || null
 })
 
@@ -31,9 +34,10 @@ const notes = computed(() => {
   const pos = position.value
   const startFret = Math.max(0, pos.baseFret - 1)
   const result = []
+  const strCount = stringCount.value
 
-  for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
-    const displayIdx = 5 - dbIdx
+  for (let dbIdx = 0; dbIdx < strCount; dbIdx++) {
+    const displayIdx = strCount - 1 - dbIdx
     const fret = pos.frets[dbIdx]
     const cy = padT + displayIdx * sSize
 
@@ -63,7 +67,7 @@ const notes = computed(() => {
         stroke="var(--fret-line, #3a3a4a)" stroke-width="1.5"
       />
       <line
-        v-for="s in 6" :key="'s' + s"
+        v-for="s in stringCount" :key="'s' + s"
         x1="0" :y1="padT + (s - 1) * sSize"
         :x2="svgW" :y2="padT + (s - 1) * sSize"
         stroke="var(--string-line, #555568)" stroke-width="1"
@@ -90,7 +94,7 @@ const notes = computed(() => {
     </svg>
     <div class="mini__info">
       <span class="mini__base" v-if="position.baseFret > 1">Fret {{ position.baseFret }}</span>
-      <span class="mini__count">{{ getPositions(props.chordKey, props.chordSuffix).length }} pos.</span>
+      <span class="mini__count">{{ getPositions(props.chordKey, props.chordSuffix, props.instrument).length }} pos.</span>
     </div>
   </div>
   <div v-else class="mini mini--empty">

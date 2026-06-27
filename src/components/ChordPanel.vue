@@ -5,6 +5,7 @@ import MiniFretboard from './MiniFretboard.vue'
 import {
   NOTES, STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
   SCALES, SCALE_CATEGORIES, MODE_LABELS, CADENCE_GENRES, CADENCE_PATTERNS, getCadenceChord,
+  INSTRUMENTS,
 } from '../lib/music'
 
 const {
@@ -12,8 +13,11 @@ const {
   getSuffixesByCategory,
   getDiatonicChords,
   hasChord,
-  keys,
+  getKeys,
+  getAllSuffixes,
 } = useChordData()
+
+const keys = computed(() => getKeys(props.instrument))
 
 const props = defineProps({
   selectedKey: { type: String, default: 'C' },
@@ -38,6 +42,7 @@ const props = defineProps({
   scaleCategory: { type: String, default: 'all' },
   displayKey: { type: String, default: 'C' },
   displaySuffix: { type: String, default: 'major' },
+  instrument: { type: String, default: 'guitar' },
 })
 
 const sectionOpen = ref({ selection: false, visualisation: false, outils: false, aide: false })
@@ -127,6 +132,7 @@ const emit = defineEmits([
   'next-cadence-chord',
   'select-substitution',
   'select-favorite',
+  'update:instrument',
 ])
 
 const categoryLabels = {
@@ -149,12 +155,12 @@ const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonizatio
 
 const suffixes = computed(() => {
   if (props.selectedCategory === 'diatonic' || props.selectedCategory === 'harmonization' || props.selectedCategory === 'board') return []
-  return getSuffixesByCategory(props.selectedCategory, props.selectedKey)
+  return getSuffixesByCategory(props.selectedCategory, props.selectedKey, props.instrument)
 })
 
 const diatonicChords = computed(() => {
   if (props.selectedCategory !== 'diatonic') return []
-  return getDiatonicChords(props.selectedKey, props.scaleType)
+  return getDiatonicChords(props.selectedKey, props.scaleType, false, props.instrument)
 })
 
 const voicingLabel = computed(() => {
@@ -174,7 +180,7 @@ const useSevenths = computed(() =>
 
 const degreeLegend = computed(() => {
   if (props.selectedCategory !== 'harmonization') return []
-  const chords = getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value)
+  const chords = getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value, props.instrument)
   return chords.map((chord, i) => ({
     roman: chord.roman,
     color: DEGREE_COLORS[i],
@@ -201,39 +207,41 @@ const substitutions = computed(() => {
   const rootIdx = NOTES.indexOf(key)
   const res = []
 
-  if (suffix === 'major' && hasChord(key, 'minor'))
+  const hc = (k, s) => hasChord(k, s, props.instrument)
+
+  if (suffix === 'major' && hc(key, 'minor'))
     res.push({ type: 'Parallèle mineur', key, suffix: 'minor' })
-  if (suffix === 'minor' && hasChord(key, 'major'))
+  if (suffix === 'minor' && hc(key, 'major'))
     res.push({ type: 'Parallèle majeur', key, suffix: 'major' })
 
-  if (suffix === 'maj7' && hasChord(key, 'm7'))
+  if (suffix === 'maj7' && hc(key, 'm7'))
     res.push({ type: 'Parallèle mineur 7', key, suffix: 'm7' })
-  if (suffix === 'm7' && hasChord(key, 'maj7'))
+  if (suffix === 'm7' && hc(key, 'maj7'))
     res.push({ type: 'Parallèle majeur 7', key, suffix: 'maj7' })
-  if (suffix === '7' && hasChord(key, 'm7b5'))
+  if (suffix === '7' && hc(key, 'm7b5'))
     res.push({ type: 'Demi-diminué', key, suffix: 'm7b5' })
-  if (suffix === 'm7b5' && hasChord(key, '7'))
+  if (suffix === 'm7b5' && hc(key, '7'))
     res.push({ type: 'Dominante 7', key, suffix: '7' })
 
   if ((suffix === 'major' || suffix === 'maj7')) {
     const rs = suffix === 'major' ? 'minor' : 'm7'
     const ri = (rootIdx + 9) % 12
     const rk = NOTES[ri]
-    if (hasChord(rk, rs))
+    if (hc(rk, rs))
       res.push({ type: 'Relatif mineur', key: rk, suffix: rs })
   }
   if ((suffix === 'minor' || suffix === 'm7')) {
     const rs = suffix === 'minor' ? 'major' : 'maj7'
     const ri = (rootIdx + 3) % 12
     const rk = NOTES[ri]
-    if (hasChord(rk, rs))
+    if (hc(rk, rs))
       res.push({ type: 'Relatif majeur', key: rk, suffix: rs })
   }
 
   if (suffix === '7') {
     const ti = (rootIdx + 6) % 12
     const tk = NOTES[ti]
-    if (hasChord(tk, '7'))
+    if (hc(tk, '7'))
       res.push({ type: 'Substitution tritonique', key: tk, suffix: '7' })
   }
 
@@ -308,6 +316,14 @@ function handleViewMode(mode) {
         style="color: #f59e0b"
         @click="addFavorite(props.displayKey, props.displaySuffix)"
       >☆ Board</button>
+      <span class="panel__tb-sep"></span>
+      <button
+        v-for="(inst, iid) in INSTRUMENTS"
+        :key="iid"
+        class="panel__tb-btn panel__tb-btn--sm"
+        :class="{ 'panel__tb-btn--active': props.instrument === iid }"
+        @click="emit('update:instrument', iid)"
+      >{{ inst.label }}</button>
       <span class="panel__tb-sep"></span>
       <button
         v-for="(tLabel, tKey) in themeLabels"
@@ -590,6 +606,7 @@ function handleViewMode(mode) {
             <MiniFretboard
               :chord-key="fav.transposedKey"
               :chord-suffix="fav.suffix"
+              :instrument="props.instrument"
             />
           </div>
         </div>

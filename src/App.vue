@@ -17,6 +17,7 @@ function loadPrefs() {
 
 function savePrefs() {
   localStorage.setItem(PREF_KEY, JSON.stringify({
+    instrument: instrument.value,
     theme: theme.value,
     displayMode: displayMode.value,
     viewMode: viewMode.value,
@@ -30,6 +31,7 @@ function savePrefs() {
 
 const prefs = loadPrefs()
 
+const instrument = ref(prefs.instrument || 'guitar')
 const selectedKey = ref(prefs.selectedKey || 'C')
 const selectedCategory = ref('simple')
 const selectedSuffix = ref('major')
@@ -76,7 +78,7 @@ const displayKey = computed(() => cadenceChordKey.value || selectedKey.value)
 const displaySuffix = computed(() => cadenceChordSuffix.value || selectedSuffix.value)
 
 const positions = computed(() => {
-  return getPositions(displayKey.value, displaySuffix.value)
+  return getPositions(displayKey.value, displaySuffix.value, instrument.value)
 })
 
 const currentPosition = computed(() => {
@@ -110,7 +112,7 @@ function selectCategory(category) {
   }
   intervalFilter.value = 'all'
   viewMode.value = 'position'
-  const suffixes = getSuffixesByCategory(category, selectedKey.value)
+  const suffixes = getSuffixesByCategory(category, selectedKey.value, instrument.value)
   if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
     selectedSuffix.value = suffixes[0]
   }
@@ -124,7 +126,7 @@ function selectKey(key) {
     return
   }
   if (selectedCategory.value === 'harmonization') return
-  const suffixes = getSuffixesByCategory(selectedCategory.value, key)
+  const suffixes = getSuffixesByCategory(selectedCategory.value, key, instrument.value)
   if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
     selectedSuffix.value = suffixes[0]
   }
@@ -176,7 +178,7 @@ function nextCadenceChord() {
 
 watch(selectedCategory, () => {
   if (selectedCategory.value !== 'diatonic' && selectedCategory.value !== 'harmonization' && selectedCategory.value !== 'cadences') {
-    const suffixes = getSuffixesByCategory(selectedCategory.value, selectedKey.value)
+    const suffixes = getSuffixesByCategory(selectedCategory.value, selectedKey.value, instrument.value)
     if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
       selectedSuffix.value = suffixes[0]
     }
@@ -184,7 +186,7 @@ watch(selectedCategory, () => {
 })
 
 watch(
-  [theme, displayMode, viewMode, intervalFilter, stringSetId, scaleType, selectedKey, cagedEnabled],
+  [instrument, theme, displayMode, viewMode, intervalFilter, stringSetId, scaleType, selectedKey, cagedEnabled],
   savePrefs,
   { immediate: false }
 )
@@ -194,7 +196,7 @@ watch(
   <div class="app" :data-theme="theme">
     <header class="app-header">
       <h1 class="app-title">Fretboarder</h1>
-      <span class="app-version">v1.0.1.0</span>
+      <span class="app-version">v1.4.0.0</span>
     </header>
     <main class="app-main">
       <section class="app-panel">
@@ -242,6 +244,8 @@ watch(
           @prev-cadence-chord="prevCadenceChord"
           @next-cadence-chord="nextCadenceChord"
           @select-substitution="selectSubstitution"
+          :instrument="instrument"
+          @update:instrument="instrument = $event"
           @select-favorite="selectFavorite"
         />
       </section>
@@ -258,6 +262,7 @@ watch(
           :display-mode="displayMode"
           :interval-filter="intervalFilter"
           :string-set="stringSet"
+          :instrument="instrument"
         />
         <Fretboard
           v-else
@@ -270,6 +275,7 @@ watch(
           :string-set="stringSet"
           :caged-enabled="cagedEnabled"
           :scale-mode="selectedMode"
+          :instrument="instrument"
         />
       </section>
     </main>

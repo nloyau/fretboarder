@@ -1,10 +1,17 @@
 import guitarData from '@tombatossals/chords-db/lib/guitar.json'
+import ukuleleData from '@tombatossals/chords-db/lib/ukulele.json'
 import { NOTES, SCALE_TYPES, ROMAN_NUMERALS } from '../lib/music'
 
 const KEY_MAP = { 'C#': 'Csharp', 'F#': 'Fsharp' }
 
 function mapKey(key) {
   return KEY_MAP[key] || key
+}
+
+function dbForInstrument(instrument) {
+  if (instrument === 'guitar') return guitarData
+  if (instrument === 'ukulele') return ukuleleData
+  return null
 }
 
 const categories = {
@@ -14,29 +21,39 @@ const categories = {
 }
 
 export function useChordData() {
-  function getPositions(key, suffix) {
+  function getPositions(key, suffix, instrument = 'guitar') {
+    const data = dbForInstrument(instrument)
+    if (!data) return []
     const chordKey = mapKey(key)
-    const chords = guitarData.chords[chordKey]
+    const chords = data.chords[chordKey]
     if (!chords) return []
     const chord = chords.find(c => c.suffix === suffix)
     return chord ? chord.positions : []
   }
 
-  function hasChord(key, suffix) {
+  function hasChord(key, suffix, instrument = 'guitar') {
+    const data = dbForInstrument(instrument)
+    if (!data) return false
     const chordKey = mapKey(key)
-    const chords = guitarData.chords[chordKey]
+    const chords = data.chords[chordKey]
     if (!chords) return false
     return chords.some(c => c.suffix === suffix)
   }
 
-  function getSuffixesByCategory(category, key) {
+  function getSuffixesByCategory(category, key, instrument = 'guitar') {
     if (category === 'diatonic') return []
+    const data = dbForInstrument(instrument)
+    if (!data) return []
     const suffixes = categories[category] || []
     if (!key) return suffixes
-    return suffixes.filter(s => hasChord(key, s))
+    return suffixes.filter(s => {
+      const chordKey = mapKey(key)
+      const chords = data.chords[chordKey]
+      return chords && chords.some(c => c.suffix === s)
+    })
   }
 
-  function getDiatonicChords(key, scaleType, useSevenths = false) {
+  function getDiatonicChords(key, scaleType, useSevenths = false, instrument = 'guitar') {
     const type = SCALE_TYPES[scaleType] || SCALE_TYPES.major
     const rootIndex = NOTES.indexOf(key)
     return type.intervals.map((interval, i) => {
@@ -48,9 +65,19 @@ export function useChordData() {
         suffix,
         roman: type.roman[i],
         function: type.functions ? type.functions[i] : '',
-        hasPositions: hasChord(note, suffix),
+        hasPositions: hasChord(note, suffix, instrument),
       }
     })
+  }
+
+  function getKeys(instrument = 'guitar') {
+    const data = dbForInstrument(instrument)
+    return data ? data.keys : ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+  }
+
+  function getAllSuffixes(instrument = 'guitar') {
+    const data = dbForInstrument(instrument)
+    return data ? data.suffixes : []
   }
 
   return {
@@ -59,7 +86,7 @@ export function useChordData() {
     hasChord,
     getSuffixesByCategory,
     getDiatonicChords,
-    keys: guitarData.keys,
-    allSuffixes: guitarData.suffixes,
+    getKeys,
+    getAllSuffixes,
   }
 }

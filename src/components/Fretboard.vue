@@ -2,6 +2,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import FretboardNote from './FretboardNote.vue'
 import {
+  INSTRUMENTS,
   getNoteIndex,
   getIntervalLabel,
   getIntervalColor,
@@ -29,10 +30,14 @@ const props = defineProps({
   stringSet: { type: Array, default: () => [0, 1, 2, 3, 4, 5] },
   cagedEnabled: { type: Boolean, default: false },
   scaleMode: { type: String, default: '' },
+  instrument: { type: String, default: 'guitar' },
 })
 
 const NB_FRETS = 22
 const VISIBLE_FRETS = 12
+
+const strCount = computed(() => INSTRUMENTS[props.instrument]?.strings || 6)
+const tuning = computed(() => INSTRUMENTS[props.instrument]?.tuning || [4, 9, 2, 7, 11, 4])
 
 const {
   computeFretPositions,
@@ -40,7 +45,6 @@ const {
   getNoteX,
   getTotalWidth,
   getTotalHeight,
-  STRING_COUNT,
 } = useFretboardGeometry(NB_FRETS)
 
 const containerRef = ref(null)
@@ -48,6 +52,8 @@ const fretPositions = computed(() => computeFretPositions())
 
 const totalWidth = computed(() => fretPositions.value[NB_FRETS])
 const viewportWidth = computed(() => fretPositions.value[VISIBLE_FRETS] + 60)
+
+const effectiveStringSet = computed(() => props.stringSet.filter(s => s < strCount.value))
 
 const rootIndex = computed(() => props.chordKey ? NOTES.indexOf(props.chordKey) : -1)
 
@@ -69,7 +75,7 @@ const cagedGhostNotes = computed(() => {
     if (targetInterval < 0) continue
 
     const targetNoteIdx = (rootIndex.value + targetInterval) % 12
-    const openIdx = getNoteIndex(dbIdx, 0)
+    const openIdx = getNoteIndex(dbIdx, 0, tuning.value)
     let fret = (targetNoteIdx - openIdx + 12) % 12
     while (fret < baseFret) fret += 12
     if (fret > NB_FRETS) continue
@@ -96,10 +102,11 @@ const positionNotes = computed(() => {
   if (!props.position) return []
   const items = []
   const pos = props.position
+  const sc = strCount.value
 
-  for (let i = 0; i < STRING_COUNT; i++) {
+  for (let i = 0; i < sc; i++) {
     const fret = pos.frets[i]
-    const displayIdx = STRING_COUNT - 1 - i
+    const displayIdx = sc - 1 - i
     const y = getStringY(displayIdx)
 
     if (fret === -1) {
@@ -108,7 +115,7 @@ const positionNotes = computed(() => {
         label: 'X', isRoot: false, type: 'muted', interval: -1, degree: -1,
       })
     } else if (fret === 0) {
-      const noteIdx = getNoteIndex(i, 0)
+      const noteIdx = getNoteIndex(i, 0, tuning.value)
       const interval = (noteIdx - rootIndex.value + 12) % 12
       if (props.intervalFilter !== 'all' && !allowedIntervals.value.includes(interval)) continue
       const label = props.displayMode === 'function'
@@ -121,7 +128,7 @@ const positionNotes = computed(() => {
     } else {
       const actualFret = pos.baseFret + fret - 1
       const x = getNoteX(fretPositions.value, actualFret)
-      const noteIdx = getNoteIndex(i, actualFret)
+      const noteIdx = getNoteIndex(i, actualFret, tuning.value)
       const interval = (noteIdx - rootIndex.value + 12) % 12
       if (props.intervalFilter !== 'all' && !allowedIntervals.value.includes(interval)) continue
       const label = props.displayMode === 'function'
@@ -146,13 +153,14 @@ const fullNotes = computed(() => {
   if (!intervals.length) return []
   const items = []
 
-  for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
-    const displayIdx = 5 - dbIdx
-    if (!props.stringSet.includes(displayIdx)) continue
+  const sc = strCount.value
+  for (let dbIdx = 0; dbIdx < sc; dbIdx++) {
+    const displayIdx = sc - 1 - dbIdx
+    if (!effectiveStringSet.value.includes(displayIdx)) continue
     const y = getStringY(displayIdx)
 
     for (let f = 0; f <= NB_FRETS; f++) {
-      const noteIdx = getNoteIndex(dbIdx, f)
+      const noteIdx = getNoteIndex(dbIdx, f, tuning.value)
       const interval = (noteIdx - rootIndex.value + 12) % 12
       if (!intervals.includes(interval)) continue
 
@@ -172,7 +180,7 @@ const fullNotes = computed(() => {
 
 const harmonizationNotes = computed(() => {
   if (props.viewMode !== 'harmonization' || !props.chordKey) return []
-  const chords = getDiatonicChords(props.chordKey)
+  const chords = getDiatonicChords(props.chordKey, 'major', false, props.instrument)
   const map = new Map()
 
   for (let d = 0; d < 7; d++) {
@@ -181,12 +189,13 @@ const harmonizationNotes = computed(() => {
     const intervals = filterIntervalsByMode(getChordIntervals(chord.suffix), props.intervalFilter)
     const degreeRootIdx = NOTES.indexOf(chord.key)
 
-    for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
-      const displayIdx = 5 - dbIdx
-      if (!props.stringSet.includes(displayIdx)) continue
+    const sc = strCount.value
+    for (let dbIdx = 0; dbIdx < sc; dbIdx++) {
+      const displayIdx = sc - 1 - dbIdx
+      if (!effectiveStringSet.value.includes(displayIdx)) continue
 
       for (let f = 0; f <= NB_FRETS; f++) {
-        const noteIdx = getNoteIndex(dbIdx, f)
+        const noteIdx = getNoteIndex(dbIdx, f, tuning.value)
         const interval = (noteIdx - degreeRootIdx + 12) % 12
         if (!intervals.includes(interval)) continue
 
@@ -263,7 +272,7 @@ watch(() => props.position, () => {
       <div
         v-else
         class="fretboard"
-        :style="{ width: totalWidth + 'px', height: getTotalHeight() + 'px' }"
+        :style="{ width: totalWidth + 'px', height: getTotalHeight(strCount) + 'px' }"
       >
         <div class="fretboard__nut"></div>
 
@@ -275,7 +284,7 @@ watch(() => props.position, () => {
         ></div>
 
         <div
-          v-for="s in STRING_COUNT"
+          v-for="s in strCount"
           :key="'sl-' + s"
           class="fretboard__string"
           :style="{ top: getStringY(s - 1) + 'px' }"

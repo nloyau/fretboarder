@@ -8,6 +8,12 @@ export const DIATONIC_INTERVALS = [0, 2, 4, 5, 7, 9, 11]
 
 export const INTERVAL_NAMES = ['R', 'm2', 'M2', 'm3', 'M3', 'P4', 'd5', 'P5', 'm6', 'M6', 'm7', 'M7']
 
+export const INSTRUMENTS = {
+  guitar: { label: 'Guitare', strings: 6, tuning: [4, 9, 2, 7, 11, 4] },
+  ukulele: { label: 'Ukulélé', strings: 4, tuning: [7, 0, 4, 9] },
+  bass: { label: 'Basse', strings: 4, tuning: [4, 9, 2, 7] },
+}
+
 export const INTERVAL_COLORS = [
   '#ef4444', '#f87171', '#b91c1c', '#93c5fd', '#1d4ed8', '#fb923c',
   '#a78bfa', '#7e22ce', '#fbcfe8', '#db2777', '#86efac', '#16a34a',
@@ -516,12 +522,12 @@ export const STRING_SETS = [
   { id: 'bot2', label: '5-6', strings: [4, 5] },
 ]
 
-export function getNoteName(stringIndex, fret) {
-  return NOTES[(STANDARD_TUNING[stringIndex] + fret) % 12]
+export function getNoteName(stringIndex, fret, tuning = STANDARD_TUNING) {
+  return NOTES[(tuning[stringIndex] + fret) % 12]
 }
 
-export function getNoteIndex(stringIndex, fret) {
-  return (STANDARD_TUNING[stringIndex] + fret) % 12
+export function getNoteIndex(stringIndex, fret, tuning = STANDARD_TUNING) {
+  return (tuning[stringIndex] + fret) % 12
 }
 
 export function getIntervalLabel(noteIndex, rootIndex, chordSuffix) {

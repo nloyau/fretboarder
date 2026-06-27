@@ -1,5 +1,4 @@
 export function useFretboardGeometry(nbFrets = 22) {
-  const STRING_COUNT = 6
   const STRING_SPACING = 46
   const BASE_FRET_WIDTH = 76
   const TOP_PADDING = 30
@@ -29,8 +28,8 @@ export function useFretboardGeometry(nbFrets = 22) {
     return fretPositions[nbFrets] + BASE_FRET_WIDTH
   }
 
-  function getTotalHeight() {
-    return TOP_PADDING + (STRING_COUNT - 1) * STRING_SPACING + BOTTOM_PADDING
+  function getTotalHeight(stringCount) {
+    return TOP_PADDING + (stringCount - 1) * STRING_SPACING + BOTTOM_PADDING
   }
 
   return {
@@ -39,7 +38,6 @@ export function useFretboardGeometry(nbFrets = 22) {
     getNoteX,
     getTotalWidth,
     getTotalHeight,
-    STRING_COUNT,
     STRING_SPACING,
     BASE_FRET_WIDTH,
     TOP_PADDING,

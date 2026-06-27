@@ -2,6 +2,7 @@
 import { ref, computed, reactive } from 'vue'
 import { useChordData } from '../composables/useChordData'
 import {
+  INSTRUMENTS,
   NOTES,
   SCALE_TYPES,
   DEGREE_COLORS,
@@ -19,6 +20,7 @@ const props = defineProps({
   displayMode: { type: String, default: 'note' },
   intervalFilter: { type: String, default: 'all' },
   stringSet: { type: Array, default: () => [0, 1, 2, 3, 4, 5] },
+  instrument: { type: String, default: 'guitar' },
 })
 
 const voicingIndex = reactive({})
@@ -28,12 +30,12 @@ const useSevenths = computed(() =>
 )
 
 const diatonicChords = computed(() => {
-  return getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value)
+  return getDiatonicChords(props.selectedKey, props.scaleType, useSevenths.value, props.instrument)
 })
 
 const degreeData = computed(() => {
   return diatonicChords.value.map((chord, i) => {
-    const positions = chord.hasPositions ? getPositions(chord.key, chord.suffix) : []
+    const positions = chord.hasPositions ? getPositions(chord.key, chord.suffix, props.instrument) : []
     const idx = voicingIndex[i] || 0
     const position = positions[idx] || positions[0] || null
     const total = positions.length
@@ -55,24 +57,27 @@ const padT = 8
 const fretCount = 5
 const noteR = 4.5
 const svgW = padL + fretCount * fWidth + fWidth / 2 + 4
-const svgH = padT + 5 * sSize + padT
+const miniStrCount = () => INSTRUMENTS[props.instrument]?.strings || 6
+const svgH = computed(() => padT + (miniStrCount() - 1) * sSize + padT)
 
 function miniNotes(degree) {
   if (!degree.position) return []
   const notes = []
   const pos = degree.position
   const startFret = Math.max(0, pos.baseFret - 1)
+  const strCount = INSTRUMENTS[props.instrument]?.strings || 6
 
-  for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
-    const displayIdx = 5 - dbIdx
-    if (!props.stringSet.includes(displayIdx)) continue
+  const tuning = INSTRUMENTS[props.instrument]?.tuning || [4, 9, 2, 7, 11, 4]
+  for (let dbIdx = 0; dbIdx < strCount; dbIdx++) {
+    const displayIdx = strCount - 1 - dbIdx
+    if (!props.stringSet.filter(s => s < strCount).includes(displayIdx)) continue
     const fret = pos.frets[dbIdx]
     const cy = padT + displayIdx * sSize
 
     if (fret === -1) {
       notes.push({ x: padL - 8, y: cy, type: 'muted' })
     } else if (fret === 0) {
-      const noteIdx = getNoteIndex(dbIdx, 0)
+      const noteIdx = getNoteIndex(dbIdx, 0, tuning)
       const interval = (noteIdx - degree.rootIdx + 12) % 12
       const hide = props.intervalFilter !== 'all' && !degree.allowedIntervals.includes(interval)
       notes.push({ x: padL - 6, y: cy, type: 'open', hide })
@@ -80,7 +85,7 @@ function miniNotes(degree) {
       const actualFret = pos.baseFret + fret - 1
       if (actualFret >= startFret && actualFret < startFret + fretCount) {
         const x = padL + (actualFret - startFret) * fWidth + fWidth / 2
-        const noteIdx = getNoteIndex(dbIdx, actualFret)
+        const noteIdx = getNoteIndex(dbIdx, actualFret, tuning)
         const interval = (noteIdx - degree.rootIdx + 12) % 12
         const hide = props.intervalFilter !== 'all' && !degree.allowedIntervals.includes(interval)
         notes.push({ x, y: cy, type: 'fretted', hide })
@@ -140,7 +145,7 @@ function nextVoicing(i) {
             stroke-width="1.5"
           />
           <line
-            v-for="s in 6"
+            v-for="s in miniStrCount()"
             :key="'s' + s"
             x1="0"
             :y1="padT + (s - 1) * sSize"
