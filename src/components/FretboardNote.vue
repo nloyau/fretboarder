@@ -13,6 +13,7 @@ defineProps({
   <div
     class="fret-note"
     :class="{
+      'fret-note--ghost': type === 'ghost',
       'fret-note--fretted': type === 'fretted' && !customColor,
       'fret-note--open': type === 'open',
       'fret-note--muted': type === 'muted',
@@ -75,6 +76,19 @@ defineProps({
 .fret-note--open.fret-note--root {
   border-color: var(--note-open-root, #f59e0b);
   color: var(--note-open-root, #f59e0b);
+}
+
+.fret-note--ghost {
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fret-note--ghost.fret-note--root {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: rgba(239, 68, 68, 0.5);
 }
 
 .fret-note--muted {

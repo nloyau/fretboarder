@@ -27,6 +27,7 @@ const props = defineProps({
   intervalFilter: { type: String, default: 'all' },
   stringSetId: { type: String, default: 'all' },
   cagedEnabled: { type: Boolean, default: false },
+  cagedShape: { type: String, default: '' },
   showCircle: { type: Boolean, default: false },
   selectedMode: { type: String, default: '' },
   cadenceId: { type: String, default: '' },
@@ -348,7 +349,11 @@ function handleViewMode(mode) {
         >
           ◀
         </button>
-        <span class="panel__voicing-label">{{ chordName }} — {{ voicingLabel }}</span>
+        <span class="panel__voicing-label">
+          {{ chordName }}
+          <span v-if="cagedShape" class="panel__caged-badge">Forme {{ cagedShape }}</span>
+          — {{ voicingLabel }}
+        </span>
         <button
           class="panel__voicing-btn"
           :disabled="currentVoicingIndex >= totalVoicings - 1"
@@ -723,6 +728,19 @@ function handleViewMode(mode) {
   color: var(--text-primary, #ccc);
   font-weight: 500;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel__caged-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--tab-active, #3b82f6);
+  background: rgba(59, 130, 246, 0.12);
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.3px;
 }
 
 .panel__controls {

@@ -8,6 +8,7 @@ import {
   getChordIntervals,
   filterIntervalsByMode,
   detectCAGEDShape,
+  CAGED_INTERVAL_PATTERNS,
   MODE_INTERVALS,
   NOTES,
   ROMAN_NUMERALS,
@@ -53,6 +54,37 @@ const rootIndex = computed(() => props.chordKey ? NOTES.indexOf(props.chordKey) 
 const cagedShape = computed(() => {
   if (!props.cagedEnabled || !props.position) return null
   return detectCAGEDShape(props.position, rootIndex.value)
+})
+
+const cagedGhostNotes = computed(() => {
+  if (!props.cagedEnabled || !props.position || !cagedShape.value) return []
+  const pattern = CAGED_INTERVAL_PATTERNS[cagedShape.value]
+  if (!pattern) return []
+  const { frets, baseFret } = props.position
+  const ghosts = []
+
+  for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
+    if (frets[dbIdx] !== -1) continue
+    const targetInterval = pattern[dbIdx]
+    if (targetInterval < 0) continue
+
+    const targetNoteIdx = (rootIndex.value + targetInterval) % 12
+    const openIdx = getNoteIndex(dbIdx, 0)
+    let fret = (targetNoteIdx - openIdx + 12) % 12
+    while (fret < baseFret) fret += 12
+    if (fret > NB_FRETS) continue
+
+    const displayIdx = 5 - dbIdx
+    const y = getStringY(displayIdx)
+    const x = fret === 0 ? 0 : getNoteX(fretPositions.value, fret)
+
+    ghosts.push({
+      x, y,
+      label: NOTES[targetNoteIdx],
+      isRoot: targetInterval === 0,
+    })
+  }
+  return ghosts
 })
 
 const allowedIntervals = computed(() => {
@@ -236,13 +268,6 @@ watch(() => props.position, () => {
         <div class="fretboard__nut"></div>
 
         <div
-          v-if="cagedShape && viewMode === 'position'"
-          class="fretboard__caged-label"
-        >
-          Forme {{ cagedShape }}
-        </div>
-
-        <div
           v-for="f in NB_FRETS"
           :key="'fl-' + f"
           class="fretboard__fret-line"
@@ -276,6 +301,21 @@ watch(() => props.position, () => {
             :is-root="note.isRoot"
             :type="note.type"
             :custom-color="noteColor(note)"
+          />
+        </div>
+
+        <div
+          v-for="(note, i) in cagedGhostNotes"
+          :key="'ghost-' + i"
+          class="fret-note-wrapper"
+          :style="{ left: note.x + 'px', top: note.y + 'px' }"
+        >
+          <FretboardNote
+            :x="0"
+            :y="0"
+            :label="note.label"
+            :is-root="note.isRoot"
+            type="ghost"
           />
         </div>
 
@@ -359,20 +399,6 @@ watch(() => props.position, () => {
   position: absolute;
   z-index: 10;
   pointer-events: none;
-}
-
-.fretboard__caged-label {
-  position: absolute;
-  top: 10px;
-  left: 16px;
-  padding: 4px 10px;
-  background: var(--tab-active, #3b82f6);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 4px;
-  z-index: 20;
-  letter-spacing: 0.5px;
 }
 
 .fretboard__barre {

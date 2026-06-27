@@ -5,7 +5,7 @@ import HarmonizationView from './components/HarmonizationView.vue'
 import CircleOfFifths from './components/CircleOfFifths.vue'
 import ChordPanel from './components/ChordPanel.vue'
 import { useChordData } from './composables/useChordData'
-import { STRING_SETS, CADENCE_PATTERNS, getCadenceChord } from './lib/music'
+import { STRING_SETS, CADENCE_PATTERNS, getCadenceChord, detectCAGEDShape, NOTES } from './lib/music'
 
 const { getPositions, getSuffixesByCategory, getDiatonicChords } = useChordData()
 
@@ -21,6 +21,11 @@ const viewMode = ref('position')
 const intervalFilter = ref('all')
 const stringSetId = ref('all')
 const cagedEnabled = ref(false)
+const cagedShape = computed(() => {
+  if (!cagedEnabled.value || !currentPosition.value) return null
+  const rootIdx = NOTES.indexOf(selectedKey.value)
+  return detectCAGEDShape(currentPosition.value, rootIdx)
+})
 const showCircle = ref(false)
 const selectedMode = ref('')
 const cadenceId = ref('')
@@ -156,6 +161,7 @@ watch(selectedCategory, () => {
           :interval-filter="intervalFilter"
           :string-set-id="stringSetId"
           :caged-enabled="cagedEnabled"
+          :caged-shape="cagedShape"
           :show-circle="showCircle"
           :selected-mode="selectedMode"
           :cadence-id="cadenceId"

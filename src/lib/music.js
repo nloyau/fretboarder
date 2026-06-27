@@ -196,6 +196,14 @@ export function filterIntervalsByMode(intervals, mode) {
   return [...keep[mode]].sort()
 }
 
+export const CAGED_INTERVAL_PATTERNS = {
+  C: [-1, 0, 7, 4, 0, 4],
+  A: [0, 7, 0, 4, 7, 0],
+  G: [0, 7, 0, 0, 7, 0],
+  E: [0, 7, 7, 4, 4, 0],
+  D: [-1, -1, 0, 7, 0, 7],
+}
+
 export const CAGED_SHAPES = ['C', 'A', 'G', 'E', 'D']
 
 const CAGED_ROOT_PATTERNS = {
