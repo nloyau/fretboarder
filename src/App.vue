@@ -219,6 +219,8 @@ watch(
           :cadence-chord-index="cadenceChordIndex"
           :cadence-genre="cadenceGenre"
           :scale-category="scaleCategory"
+          :display-key="displayKey"
+          :display-suffix="displaySuffix"
           @update:cadence-genre="cadenceGenre = $event"
           @update:scale-category="scaleCategory = $event"
           @select-category="selectCategory"

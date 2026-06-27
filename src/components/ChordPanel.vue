@@ -36,6 +36,8 @@ const props = defineProps({
   cadenceChordIndex: { type: Number, default: 0 },
   cadenceGenre: { type: String, default: 'all' },
   scaleCategory: { type: String, default: 'all' },
+  displayKey: { type: String, default: 'C' },
+  displaySuffix: { type: String, default: 'major' },
 })
 
 const sectionOpen = ref({ selection: false, visualisation: false, outils: false, aide: false })
@@ -288,6 +290,12 @@ function handleViewMode(mode) {
       >Cercle</button>
       <span class="panel__tb-sep"></span>
       <button
+        class="panel__tb-btn panel__tb-btn--sm"
+        style="color: #f59e0b"
+        @click="addFavorite(props.displayKey, props.displaySuffix)"
+      >☆ Board</button>
+      <span class="panel__tb-sep"></span>
+      <button
         v-for="(tLabel, tKey) in themeLabels"
         :key="tKey"
         class="panel__tb-btn panel__tb-btn--sm"
@@ -361,11 +369,6 @@ function handleViewMode(mode) {
           </div>
         </div>
 
-        <div v-if="totalVoicings > 0" class="panel__section">
-          <button class="panel__board-btn" @click="addFavorite(props.selectedKey, props.selectedSuffix)">
-            ☆ Ajouter au board
-          </button>
-        </div>
       </div>
     </div>
 
