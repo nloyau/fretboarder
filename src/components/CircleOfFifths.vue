@@ -1,7 +1,18 @@
 <script setup>
+import { computed } from 'vue'
+
+const props = defineProps({
+  selectedKey: { type: String, default: 'C' },
+})
+
 const R = 300
 
 const MAJOR_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F']
+
+const rotation = computed(() => {
+  const idx = MAJOR_KEYS.indexOf(props.selectedKey)
+  return idx >= 0 ? -idx * 30 : 0
+})
 const MINOR_KEYS = ['Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm']
 const DIM_CHORDS = ['Bdim', 'F#dim', 'C#dim', 'G#dim', 'D#dim', 'A#dim', 'Fdim', 'Cdim', 'Gdim', 'Ddim', 'Adim', 'Edim']
 const ROMANS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
@@ -62,63 +73,65 @@ function textPos(r, i) {
     class="circle-of-fifths"
     xmlns="http://www.w3.org/2000/svg"
   >
-    <g v-for="s in 12" :key="'rings-' + s" :transform="`rotate(${s * 30 - 90})`">
-      <path
-        v-for="(ring, ri) in RINGS"
-        :key="'r' + ri"
-        :d="sector(ring.inner, ring.outer, -15, 15)"
-        :fill="COLORS[ri][s - 1]"
-        stroke="rgba(255,255,255,0.4)"
-        stroke-width="0.7"
-      />
-    </g>
+    <g :transform="`rotate(${rotation})`">
+      <g v-for="s in 12" :key="'rings-' + s" :transform="`rotate(${s * 30 - 90})`">
+        <path
+          v-for="(ring, ri) in RINGS"
+          :key="'r' + ri"
+          :d="sector(ring.inner, ring.outer, -15, 15)"
+          :fill="COLORS[ri][s - 1]"
+          stroke="rgba(255,255,255,0.4)"
+          stroke-width="0.7"
+        />
+      </g>
 
-    <g v-for="s in 12" :key="'major-' + s">
-      <text
-        :x="textPos(RINGS[0].label, s - 1).x"
-        :y="textPos(RINGS[0].label, s - 1).y"
-        text-anchor="middle" dominant-baseline="central"
-        font-size="22" font-weight="700" fill="#fff"
-        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-      >{{ MAJOR_KEYS[s - 1] }}</text>
-    </g>
+      <g v-for="s in 12" :key="'major-' + s">
+        <text
+          :x="textPos(RINGS[0].label, s - 1).x"
+          :y="textPos(RINGS[0].label, s - 1).y"
+          text-anchor="middle" dominant-baseline="central"
+          font-size="22" font-weight="700" fill="#fff"
+          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+        >{{ MAJOR_KEYS[s - 1] }}</text>
+      </g>
 
-    <g v-for="s in 12" :key="'minor-' + s">
-      <text
-        :x="textPos(RINGS[1].label, s - 1).x"
-        :y="textPos(RINGS[1].label, s - 1).y"
-        text-anchor="middle" dominant-baseline="central"
-        font-size="14" font-weight="600" fill="rgba(255,255,255,0.85)"
-        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-      >{{ MINOR_KEYS[s - 1] }}</text>
-    </g>
+      <g v-for="s in 12" :key="'minor-' + s">
+        <text
+          :x="textPos(RINGS[1].label, s - 1).x"
+          :y="textPos(RINGS[1].label, s - 1).y"
+          text-anchor="middle" dominant-baseline="central"
+          font-size="14" font-weight="600" fill="rgba(255,255,255,0.85)"
+          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+        >{{ MINOR_KEYS[s - 1] }}</text>
+      </g>
 
-    <g v-for="s in 12" :key="'dim-' + s">
-      <text
-        :x="textPos(RINGS[2].label, s - 1).x"
-        :y="textPos(RINGS[2].label, s - 1).y"
-        text-anchor="middle" dominant-baseline="central"
-        font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
-        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-      >{{ DIM_CHORDS[s - 1] }}</text>
-    </g>
+      <g v-for="s in 12" :key="'dim-' + s">
+        <text
+          :x="textPos(RINGS[2].label, s - 1).x"
+          :y="textPos(RINGS[2].label, s - 1).y"
+          text-anchor="middle" dominant-baseline="central"
+          font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
+          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+        >{{ DIM_CHORDS[s - 1] }}</text>
+      </g>
 
-    <g v-for="s in 12" :key="'staff-' + s">
-      <circle
-        :cx="textPos(120 + NOTE_HEADS[s - 1][1] * 8, s - 1).x"
-        :cy="textPos(120 + NOTE_HEADS[s - 1][1] * 8, s - 1).y"
-        r="3" fill="#222"
-      />
-    </g>
+      <g v-for="s in 12" :key="'staff-' + s">
+        <circle
+          :cx="textPos(120 + NOTE_HEADS[s - 1][1] * 8, s - 1).x"
+          :cy="textPos(120 + NOTE_HEADS[s - 1][1] * 8, s - 1).y"
+          r="3" fill="#222"
+        />
+      </g>
 
-    <g v-for="s in 12" :key="'roman-' + s">
-      <text
-        :x="textPos(RINGS[4].label, s - 1).x"
-        :y="textPos(RINGS[4].label, s - 1).y"
-        text-anchor="middle" dominant-baseline="central"
-        font-size="10" font-weight="700" fill="#444"
-        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-      >{{ ROMANS[s - 1] }}</text>
+      <g v-for="s in 12" :key="'roman-' + s">
+        <text
+          :x="textPos(RINGS[4].label, s - 1).x"
+          :y="textPos(RINGS[4].label, s - 1).y"
+          text-anchor="middle" dominant-baseline="central"
+          font-size="10" font-weight="700" fill="#444"
+          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+        >{{ ROMANS[s - 1] }}</text>
+      </g>
     </g>
 
     <circle cx="0" cy="0" r="55" fill="#f5f0e8" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />

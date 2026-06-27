@@ -205,6 +205,7 @@ watch(selectedCategory, () => {
       <section class="app-fretboard">
         <CircleOfFifths
           v-if="showCircle"
+          :selected-key="selectedKey"
         />
         <HarmonizationView
           v-else-if="selectedCategory === 'harmonization'"
