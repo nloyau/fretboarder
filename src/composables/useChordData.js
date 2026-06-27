@@ -1,0 +1,63 @@
+import guitarData from '@tombatossals/chords-db/lib/guitar.json'
+import { NOTES, DIATONIC_QUALITIES, DIATONIC_INTERVALS, ROMAN_NUMERALS } from '../lib/music'
+
+const KEY_MAP = { 'C#': 'Csharp', 'F#': 'Fsharp' }
+
+function mapKey(key) {
+  return KEY_MAP[key] || key
+}
+
+const categories = {
+  simple: ['major', 'minor', 'sus2', 'sus4', 'dim', 'aug', '5'],
+  seventh: ['7', 'maj7', 'm7', 'dim7', 'm7b5', 'aug7', 'mMaj7'],
+  extended: ['9', 'maj9', 'm9', '11', 'm11', '13', 'maj13', 'add9', 'madd9', '6', '69', '7b9', '7#9', 'aug9', '9b5', 'mmaj7', 'mmaj9', 'maj7#5', 'maj7b5'],
+}
+
+export function useChordData() {
+  function getPositions(key, suffix) {
+    const chordKey = mapKey(key)
+    const chords = guitarData.chords[chordKey]
+    if (!chords) return []
+    const chord = chords.find(c => c.suffix === suffix)
+    return chord ? chord.positions : []
+  }
+
+  function hasChord(key, suffix) {
+    const chordKey = mapKey(key)
+    const chords = guitarData.chords[chordKey]
+    if (!chords) return false
+    return chords.some(c => c.suffix === suffix)
+  }
+
+  function getSuffixesByCategory(category, key) {
+    if (category === 'diatonic') return []
+    const suffixes = categories[category] || []
+    if (!key) return suffixes
+    return suffixes.filter(s => hasChord(key, s))
+  }
+
+  function getDiatonicChords(key) {
+    const rootIndex = NOTES.indexOf(key)
+    return DIATONIC_INTERVALS.map((interval, i) => {
+      const noteIndex = (rootIndex + interval) % 12
+      const note = NOTES[noteIndex]
+      const quality = DIATONIC_QUALITIES[i]
+      return {
+        key: note,
+        suffix: quality,
+        roman: ROMAN_NUMERALS[i],
+        hasPositions: hasChord(note, quality),
+      }
+    })
+  }
+
+  return {
+    categories,
+    getPositions,
+    hasChord,
+    getSuffixesByCategory,
+    getDiatonicChords,
+    keys: guitarData.keys,
+    allSuffixes: guitarData.suffixes,
+  }
+}
