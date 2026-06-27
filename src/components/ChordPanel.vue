@@ -90,6 +90,20 @@ function selectFavorite(key, suffix) {
   emit('select-favorite', key, suffix)
 }
 
+const transpose = ref(0)
+
+function transposeNote(note, steps) {
+  const i = NOTES.indexOf(note)
+  return i >= 0 ? NOTES[(i + steps + 12) % 12] : note
+}
+
+const transposedFavorites = computed(() =>
+  favorites.value.map(fav => ({
+    ...fav,
+    transposedKey: transposeNote(fav.key, transpose.value),
+  }))
+)
+
 const emit = defineEmits([
   'select-category',
   'select-key',
@@ -533,26 +547,48 @@ function handleViewMode(mode) {
           </div>
         </div>
 
+        <div v-if="favorites.length" class="panel__section">
+          <div class="panel__label">Transposition</div>
+          <div class="panel__keys">
+            <button
+              class="panel__key"
+              :disabled="transpose <= -6"
+              @click="transpose--"
+            >−</button>
+            <span class="panel__transpo-val">{{ transpose > 0 ? '+' : '' }}{{ transpose }}</span>
+            <button
+              class="panel__key"
+              :disabled="transpose >= 6"
+              @click="transpose++"
+            >+</button>
+            <button
+              class="panel__key"
+              @click="transpose = 0"
+            >Reset</button>
+          </div>
+        </div>
+
         <div v-if="!favorites.length" class="panel__board-empty">
           Aucun accord sauvegardé. Utilisez <strong>☆ Ajouter au board</strong> depuis la sélection.
         </div>
 
         <div v-else class="panel__board-grid">
           <div
-            v-for="fav in favorites"
+            v-for="fav in transposedFavorites"
             :key="fav.id"
             class="panel__board-card"
-            @click="selectFavorite(fav.key, fav.suffix)"
+            @click="selectFavorite(fav.transposedKey, fav.suffix)"
           >
             <div class="panel__board-card-hd">
-              <span class="panel__board-card-name">{{ fav.key }}{{ fav.suffix === 'major' ? '' : ' ' + fav.suffix }}</span>
+              <span class="panel__board-card-name">{{ fav.transposedKey }}{{ fav.suffix === 'major' ? '' : ' ' + fav.suffix }}</span>
+              <span v-if="transpose !== 0" class="panel__board-card-orig">{{ fav.key }}{{ fav.suffix === 'major' ? '' : ' ' + fav.suffix }}</span>
               <button
                 class="panel__board-card-del"
                 @click.stop="removeFavorite(fav.id)"
               >✕</button>
             </div>
             <MiniFretboard
-              :chord-key="fav.key"
+              :chord-key="fav.transposedKey"
               :chord-suffix="fav.suffix"
             />
           </div>
@@ -1159,6 +1195,12 @@ function handleViewMode(mode) {
   color: var(--text-primary, #ccc);
 }
 
+.panel__board-card-orig {
+  font-size: 9px;
+  color: var(--text-secondary, #555);
+  text-decoration: line-through;
+}
+
 .panel__board-card-del {
   margin-left: auto;
   padding: 2px 6px;
@@ -1174,6 +1216,17 @@ function handleViewMode(mode) {
 .panel__board-card-del:hover {
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
+}
+
+.panel__transpo-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: monospace;
+  color: var(--text-primary, #ccc);
 }
 
 /* Aide */
