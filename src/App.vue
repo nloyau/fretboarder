@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import Fretboard from './components/Fretboard.vue'
 import HarmonizationView from './components/HarmonizationView.vue'
+import CircleOfFifths from './components/CircleOfFifths.vue'
 import ChordPanel from './components/ChordPanel.vue'
 import { useChordData } from './composables/useChordData'
 import { STRING_SETS } from './lib/music'
@@ -20,6 +21,7 @@ const viewMode = ref('position')
 const intervalFilter = ref('all')
 const stringSetId = ref('all')
 const cagedEnabled = ref(false)
+const showCircle = ref(false)
 
 const positions = computed(() => {
   return getPositions(selectedKey.value, selectedSuffix.value)
@@ -108,6 +110,7 @@ watch(selectedCategory, () => {
           :interval-filter="intervalFilter"
           :string-set-id="stringSetId"
           :caged-enabled="cagedEnabled"
+          :show-circle="showCircle"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"
@@ -121,11 +124,15 @@ watch(selectedCategory, () => {
           @update:string-set-id="stringSetId = $event"
           @update:scale-type="scaleType = $event"
           @update:caged-enabled="cagedEnabled = $event"
+          @update:show-circle="showCircle = $event"
         />
       </section>
       <section class="app-fretboard">
+        <CircleOfFifths
+          v-if="showCircle"
+        />
         <HarmonizationView
-          v-if="selectedCategory === 'harmonization'"
+          v-else-if="selectedCategory === 'harmonization'"
           :selected-key="selectedKey"
           :scale-type="scaleType"
           :display-mode="displayMode"

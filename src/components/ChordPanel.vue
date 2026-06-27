@@ -24,6 +24,7 @@ const props = defineProps({
   intervalFilter: { type: String, default: 'all' },
   stringSetId: { type: String, default: 'all' },
   cagedEnabled: { type: Boolean, default: false },
+  showCircle: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -40,6 +41,7 @@ const emit = defineEmits([
   'update:string-set-id',
   'update:scale-type',
   'update:caged-enabled',
+  'update:show-circle',
 ])
 
 const categoryLabels = {
@@ -134,6 +136,14 @@ function handleViewMode(mode) {
           @click="emit('update:display-mode', displayMode === 'note' ? 'function' : 'note')"
         >
           {{ displayMode === 'note' ? 'Notes' : 'Fonctions' }}
+        </button>
+
+        <button
+          class="panel__mode-btn"
+          :class="{ 'panel__mode-btn--active': showCircle }"
+          @click="emit('update:show-circle', !showCircle)"
+        >
+          Cercle
         </button>
       </div>
     </div>
@@ -427,6 +437,12 @@ function handleViewMode(mode) {
 .panel__mode-btn:hover {
   background: var(--bg-hover, #2a2a3e);
   color: var(--text-primary, #ddd);
+}
+
+.panel__mode-btn--active {
+  background: var(--tab-active, #3b82f6);
+  color: #fff;
+  border-color: var(--tab-active, #3b82f6);
 }
 
 .panel__section {
