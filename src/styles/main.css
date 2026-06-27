@@ -18,6 +18,7 @@ body {
   color: var(--text-primary, #d0d0d0);
   line-height: 1.5;
   transition: background 0.3s, color 0.3s;
+  scrollbar-gutter: stable;
 }
 
 button {

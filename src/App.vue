@@ -220,7 +220,7 @@ watch(
   <div class="app" :data-theme="theme">
     <header class="app-header">
       <h1 class="app-title">Fretboarder</h1>
-      <span class="app-version">v1.4.1.2</span>
+      <span class="app-version">v1.4.1.3</span>
     </header>
     <main class="app-main">
       <section class="app-panel">

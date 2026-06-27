@@ -42,10 +42,12 @@ const tuning = computed(() => INSTRUMENTS[props.instrument]?.tuning || [4, 9, 2,
 const REF_BW = 76
 const refPositions = computed(() => computeFretPositions(REF_BW))
 const containerRef = ref(null)
-const containerWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
+const containerWidth = ref(typeof document !== 'undefined' ? document.body.clientWidth - 48 : 800)
+let resizeObserver = null
 function updateContainerWidth() {
   if (containerRef.value?.parentElement) {
-    containerWidth.value = containerRef.value.parentElement.clientWidth
+    const w = containerRef.value.parentElement.clientWidth
+    if (w > 0) containerWidth.value = w
   }
 }
 const baseFretWidth = computed(() => {
@@ -72,9 +74,17 @@ const viewportWidth = computed(() => Math.min(
 
 onMounted(() => {
   updateContainerWidth()
-  window.addEventListener('resize', updateContainerWidth)
+  if (containerRef.value?.parentElement && !resizeObserver) {
+    resizeObserver = new ResizeObserver(updateContainerWidth)
+    resizeObserver.observe(containerRef.value.parentElement)
+  }
 })
-onUnmounted(() => window.removeEventListener('resize', updateContainerWidth))
+onUnmounted(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+})
 
 const effectiveStringSet = computed(() => props.stringSet.filter(s => s < strCount.value))
 
