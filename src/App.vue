@@ -32,8 +32,29 @@ const cadenceId = ref('')
 const cadenceChordIndex = ref(0)
 const cadenceGenre = ref('all')
 
+const cadenceChordKey = computed(() => {
+  if (selectedCategory.value !== 'cadences' || !cadenceId.value) return null
+  const pattern = CADENCE_PATTERNS[cadenceId.value]
+  if (!pattern) return null
+  const ch = pattern.chords[cadenceChordIndex.value]
+  if (!ch) return null
+  return getCadenceChord(selectedKey.value, ch.degree, ch.suffix, ch.offset || 0).key
+})
+
+const cadenceChordSuffix = computed(() => {
+  if (selectedCategory.value !== 'cadences' || !cadenceId.value) return null
+  const pattern = CADENCE_PATTERNS[cadenceId.value]
+  if (!pattern) return null
+  const ch = pattern.chords[cadenceChordIndex.value]
+  if (!ch) return null
+  return getCadenceChord(selectedKey.value, ch.degree, ch.suffix, ch.offset || 0).suffix
+})
+
+const displayKey = computed(() => cadenceChordKey.value || selectedKey.value)
+const displaySuffix = computed(() => cadenceChordSuffix.value || selectedSuffix.value)
+
 const positions = computed(() => {
-  return getPositions(selectedKey.value, selectedSuffix.value)
+  return getPositions(displayKey.value, displaySuffix.value)
 })
 
 const currentPosition = computed(() => {
@@ -50,13 +71,6 @@ const stringSet = computed(() => {
 const effectiveViewMode = computed(() => {
   if (selectedCategory.value === 'harmonization') return 'harmonization'
   return viewMode.value
-})
-
-const cadenceChords = computed(() => {
-  if (selectedCategory.value !== 'cadences' || !cadenceId.value) return []
-  const pattern = CADENCE_PATTERNS[cadenceId.value]
-  if (!pattern) return []
-  return pattern.chords.map(c => getCadenceChord(selectedKey.value, c.degree, c.suffix))
 })
 
 function selectCategory(category) {
@@ -107,26 +121,22 @@ function selectDiatonicChord(chord) {
 
 function selectCadence(id, chordIdx) {
   cadenceId.value = id
-  const idx = chordIdx ?? 0
-  cadenceChordIndex.value = idx
-  const chords = CADENCE_PATTERNS[id].chords.map(c => getCadenceChord(selectedKey.value, c.degree, c.suffix))
-  if (chords[idx]) {
-    selectedKey.value = chords[idx].key
-    selectedSuffix.value = chords[idx].suffix
-    currentVoicingIndex.value = 0
-  }
+  cadenceChordIndex.value = chordIdx ?? 0
+  currentVoicingIndex.value = 0
 }
 
 function prevCadenceChord() {
   if (cadenceChordIndex.value > 0) {
-    selectCadence(cadenceId.value, cadenceChordIndex.value - 1)
+    cadenceChordIndex.value--
+    currentVoicingIndex.value = 0
   }
 }
 
 function nextCadenceChord() {
   const chords = CADENCE_PATTERNS[cadenceId.value]?.chords
   if (chords && cadenceChordIndex.value < chords.length - 1) {
-    selectCadence(cadenceId.value, cadenceChordIndex.value + 1)
+    cadenceChordIndex.value++
+    currentVoicingIndex.value = 0
   }
 }
 
@@ -203,8 +213,8 @@ watch(selectedCategory, () => {
         />
         <Fretboard
           v-else
-          :chord-key="selectedKey"
-          :chord-suffix="selectedSuffix"
+          :chord-key="displayKey"
+          :chord-suffix="displaySuffix"
           :position="currentPosition"
           :display-mode="displayMode"
           :view-mode="effectiveViewMode"
