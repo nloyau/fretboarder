@@ -1,15 +1,14 @@
 export function useFretboardGeometry(nbFrets = 22) {
   const STRING_SPACING = 46
-  const BASE_FRET_WIDTH = 76
   const TOP_PADDING = 30
   const BOTTOM_PADDING = 28
 
-  function computeFretPositions() {
+  function computeFretPositions(baseFretWidth = 76) {
     const positions = [0]
     const n = nbFrets
     for (let i = 0; i < n; i++) {
       const ratio = (3 * n - 1) / (2 * n - 2) - i / (n - 1)
-      const width = BASE_FRET_WIDTH * Math.max(0.45, ratio)
+      const width = baseFretWidth * Math.max(0.45, ratio)
       positions.push(positions[i] + width)
     }
     return positions
@@ -24,8 +23,8 @@ export function useFretboardGeometry(nbFrets = 22) {
     return (fretPositions[actualFret - 1] + fretPositions[actualFret]) / 2
   }
 
-  function getTotalWidth(fretPositions) {
-    return fretPositions[nbFrets] + BASE_FRET_WIDTH
+  function getTotalWidth(fretPositions, baseFretWidth = 76) {
+    return fretPositions[nbFrets] + baseFretWidth
   }
 
   function getTotalHeight(stringCount) {
@@ -39,7 +38,6 @@ export function useFretboardGeometry(nbFrets = 22) {
     getTotalWidth,
     getTotalHeight,
     STRING_SPACING,
-    BASE_FRET_WIDTH,
     TOP_PADDING,
   }
 }

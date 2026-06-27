@@ -39,6 +39,21 @@ const VISIBLE_FRETS = 12
 const strCount = computed(() => INSTRUMENTS[props.instrument]?.strings || 6)
 const tuning = computed(() => INSTRUMENTS[props.instrument]?.tuning || [4, 9, 2, 7, 11, 4])
 
+const REF_BW = 76
+const refPositions = computed(() => computeFretPositions(REF_BW))
+const containerRef = ref(null)
+const containerWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
+function updateContainerWidth() {
+  if (containerRef.value?.parentElement) {
+    containerWidth.value = containerRef.value.parentElement.clientWidth
+  }
+}
+const baseFretWidth = computed(() => {
+  if (containerWidth.value >= refPositions.value[4] + 60 + 24) return REF_BW
+  const factor = Math.max(0.35, (containerWidth.value - 24) / (refPositions.value[4] + 60))
+  return Math.round(REF_BW * factor)
+})
+
 const {
   computeFretPositions,
   getStringY,
@@ -47,20 +62,13 @@ const {
   getTotalHeight,
 } = useFretboardGeometry(NB_FRETS)
 
-const containerRef = ref(null)
-const fretPositions = computed(() => computeFretPositions())
+const fretPositions = computed(() => computeFretPositions(baseFretWidth.value))
 
-const totalWidth = computed(() => fretPositions.value[NB_FRETS])
-const containerWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
-function updateContainerWidth() {
-  if (containerRef.value?.parentElement) {
-    containerWidth.value = containerRef.value.parentElement.clientWidth
-  }
-}
-const viewportWidth = computed(() => {
-  const w = fretPositions.value[VISIBLE_FRETS] + 60
-  return Math.min(w, Math.max(containerWidth.value - 24, 240))
-})
+const totalWidth = computed(() => fretPositions.value[NB_FRETS] + baseFretWidth.value)
+const viewportWidth = computed(() => Math.min(
+  fretPositions.value[VISIBLE_FRETS] + 60,
+  Math.max(containerWidth.value - 24, fretPositions.value[4] + 60)
+))
 
 onMounted(() => {
   updateContainerWidth()
