@@ -1310,4 +1310,56 @@ function handleViewMode(mode) {
 .toast-enter-from { opacity: 0; transform: translateX(-50%) translateY(16px); }
 .toast-leave-to { opacity: 0; transform: translateX(-50%) translateY(8px); }
 
+@media (max-width: 768px) {
+  .panel__tab {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .panel__tb-btn {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+
+  .panel__tb-btn--sm {
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+
+  .panel__key {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .panel__suffix {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .panel__diatonic-chord {
+    padding: 6px 10px;
+    min-width: 50px;
+  }
+
+  .panel__diatonic-roman {
+    font-size: 12px;
+  }
+
+  .panel__acc-hd {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .panel__acc-bd {
+    padding: 8px 10px 4px;
+  }
+
+  .panel__board-card {
+    padding: 8px;
+  }
+
+  .panel__board-card-name {
+    font-size: 12px;
+  }
+}
 </style>

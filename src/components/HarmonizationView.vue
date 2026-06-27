@@ -360,4 +360,24 @@ function nextVoicing(i) {
   color: var(--text-secondary, #555);
   padding: 20px 10px;
 }
+
+@media (max-width: 768px) {
+  .harmonization {
+    padding: 12px;
+  }
+
+  .harmonization__card {
+    min-width: 100%;
+  }
+
+  .harmonization__mini svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .harmonization__type-btn {
+    padding: 4px 12px;
+    font-size: 11px;
+  }
+}
 </style>

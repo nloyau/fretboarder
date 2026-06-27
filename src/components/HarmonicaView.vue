@@ -58,56 +58,57 @@ function noteLabel(noteName) {
       </span>
     </div>
 
-    <div class="harmonica__body">
-      <div class="harmonica__slot">
-        <div class="harmonica__col-header harmonica__col-header--blow">↓ Blow</div>
+    <div class="harmonica__board">
+      <div class="harmonica__row">
+        <div class="harmonica__row-label harmonica__row-label--num"></div>
         <div
           v-for="h in holes"
-          :key="'blow-' + h.hole"
-          class="harmonica__cell harmonica__cell--blow"
+          :key="'n' + h.hole"
+          class="harmonica__num-cell"
+        >{{ h.hole }}</div>
+      </div>
+
+      <div class="harmonica__row">
+        <div class="harmonica__row-label harmonica__row-label--blow" title="Blow">↓</div>
+        <div
+          v-for="h in holes"
+          :key="'b' + h.hole"
+          class="harmonica__note-cell harmonica__cell--blow"
           :class="noteClass(h.blow)"
         ><span class="harmonica__note-label">{{ noteLabel(h.blow) }}</span></div>
       </div>
 
-      <div class="harmonica__slot">
-        <div class="harmonica__col-header harmonica__col-header--draw">↑ Draw</div>
+      <div class="harmonica__row">
+        <div class="harmonica__row-label harmonica__row-label--draw" title="Draw">↑</div>
         <div
           v-for="h in holes"
-          :key="'draw-' + h.hole"
-          class="harmonica__cell harmonica__cell--draw"
+          :key="'d' + h.hole"
+          class="harmonica__note-cell harmonica__cell--draw"
           :class="noteClass(h.draw)"
         ><span class="harmonica__note-label">{{ noteLabel(h.draw) }}</span></div>
       </div>
 
       <template v-if="!isDiatonic">
-        <div class="harmonica__slot">
-          <div class="harmonica__col-header harmonica__col-header--slide">↓ Slide+</div>
+        <div class="harmonica__row">
+          <div class="harmonica__row-label harmonica__row-label--slide" title="Blow + slide">↓S</div>
           <div
             v-for="h in holes"
-            :key="'bs-' + h.hole"
-            class="harmonica__cell harmonica__cell--slide"
+            :key="'bs' + h.hole"
+            class="harmonica__note-cell harmonica__cell--slide"
             :class="noteClass(h.blowSlide)"
           ><span class="harmonica__note-label">{{ noteLabel(h.blowSlide) }}</span></div>
         </div>
 
-        <div class="harmonica__slot">
-          <div class="harmonica__col-header harmonica__col-header--slide">↑ Slide+</div>
+        <div class="harmonica__row">
+          <div class="harmonica__row-label harmonica__row-label--slide" title="Draw + slide">↑S</div>
           <div
             v-for="h in holes"
-            :key="'ds-' + h.hole"
-            class="harmonica__cell harmonica__cell--slide"
+            :key="'ds' + h.hole"
+            class="harmonica__note-cell harmonica__cell--slide"
             :class="noteClass(h.drawSlide)"
           ><span class="harmonica__note-label">{{ noteLabel(h.drawSlide) }}</span></div>
         </div>
       </template>
-    </div>
-
-    <div class="harmonica__holes-row">
-      <div
-        v-for="h in holes"
-        :key="'hole-' + h.hole"
-        class="harmonica__hole-number"
-      >{{ h.hole }}</div>
     </div>
 
     <div class="harmonica__legend">
@@ -124,8 +125,9 @@ function noteLabel(noteName) {
   border: 1px solid var(--border-color, #333);
   border-radius: 12px;
   padding: 20px;
-  max-width: 100%;
+  max-width: 70%;
   overflow-x: auto;
+  margin: 0 auto;
 }
 
 .harmonica__header {
@@ -141,44 +143,55 @@ function noteLabel(noteName) {
   font-weight: 400;
 }
 
-.harmonica__body {
-  display: flex;
-  gap: 0;
-  justify-content: center;
-}
-
-.harmonica__slot {
+.harmonica__board {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+}
+
+.harmonica__row {
+  display: flex;
   align-items: center;
 }
 
-.harmonica__col-header {
-  font-size: 10px;
-  color: var(--text-secondary, #666);
-  margin-bottom: 4px;
-  white-space: nowrap;
-  height: 20px;
+.harmonica__row-label {
+  width: 32px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.harmonica__row-label--num {
+  height: 22px;
+}
+
+.harmonica__row-label--blow { color: #ef4444; }
+.harmonica__row-label--draw { color: #3b82f6; }
+.harmonica__row-label--slide { color: #a78bfa; }
+
+.harmonica__num-cell {
+  width: 38px;
+  height: 22px;
+  margin: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-secondary, #666);
+  font-family: monospace;
 }
 
-.harmonica__col-header--blow { color: #ef4444; }
-.harmonica__col-header--draw { color: #3b82f6; }
-.harmonica__col-header--slide { color: #a78bfa; }
-
-.harmonica__cell {
-  width: 44px;
-  height: 32px;
+.harmonica__note-cell {
+  width: 38px;
+  height: 30px;
+  margin: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-color, #333);
   border-radius: 4px;
-  margin: 2px;
   font-size: 12px;
   font-weight: 600;
   transition: background 0.15s, color 0.15s;
@@ -215,26 +228,11 @@ function noteLabel(noteName) {
   line-height: 1;
 }
 
-.harmonica__holes-row {
-  display: flex;
-  justify-content: center;
-  gap: 0;
-  margin: 10px 0 6px;
-}
-
-.harmonica__hole-number {
-  width: 44px;
-  margin: 0 2px;
-  text-align: center;
-  font-size: 11px;
-  color: var(--text-secondary, #666);
-  font-family: monospace;
-}
-
 .harmonica__legend {
   display: flex;
   justify-content: center;
   gap: 16px;
+  margin-top: 14px;
   font-size: 11px;
   color: var(--text-secondary, #888);
 }
@@ -251,4 +249,37 @@ function noteLabel(noteName) {
 .harmonica__legend--root { background: #ef4444; }
 .harmonica__legend--in { background: #3b82f6; }
 .harmonica__legend--out { background: transparent; border: 1px solid #555; }
+
+@media (max-width: 768px) {
+  .harmonica {
+    max-width: 100%;
+    padding: 12px;
+  }
+
+  .harmonica__note-cell {
+    width: 30px;
+    height: 26px;
+    font-size: 10px;
+  }
+
+  .harmonica__num-cell {
+    width: 30px;
+    font-size: 10px;
+  }
+
+  .harmonica__row-label {
+    width: 24px;
+    font-size: 10px;
+  }
+
+  .harmonica__header {
+    font-size: 12px;
+  }
+
+  .harmonica__legend {
+    font-size: 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
 </style>

@@ -203,4 +203,11 @@ function rotatedTextPos(r, i, rot) {
   height: auto;
   margin: 0 auto;
 }
+
+@media (max-width: 768px) {
+  .circle-of-fifths {
+    max-width: 100%;
+    padding: 0 12px;
+  }
+}
 </style>
