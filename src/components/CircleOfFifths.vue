@@ -64,6 +64,11 @@ function textPos(r, i) {
   return { x: r * Math.cos(a), y: r * Math.sin(a) }
 }
 
+function rotatedTextPos(r, i, rot) {
+  const a = ((i * 30 - 90 + rot) * Math.PI) / 180
+  return { x: r * Math.cos(a), y: r * Math.sin(a) }
+}
+
 
 </script>
 
@@ -85,36 +90,6 @@ function textPos(r, i) {
         />
       </g>
 
-      <g v-for="s in 12" :key="'major-' + s">
-        <text
-          :x="textPos(RINGS[0].label, s - 1).x"
-          :y="textPos(RINGS[0].label, s - 1).y"
-          text-anchor="middle" dominant-baseline="central"
-          font-size="22" font-weight="700" fill="#fff"
-          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-        >{{ MAJOR_KEYS[s - 1] }}</text>
-      </g>
-
-      <g v-for="s in 12" :key="'minor-' + s">
-        <text
-          :x="textPos(RINGS[1].label, s - 1).x"
-          :y="textPos(RINGS[1].label, s - 1).y"
-          text-anchor="middle" dominant-baseline="central"
-          font-size="14" font-weight="600" fill="rgba(255,255,255,0.85)"
-          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-        >{{ MINOR_KEYS[s - 1] }}</text>
-      </g>
-
-      <g v-for="s in 12" :key="'dim-' + s">
-        <text
-          :x="textPos(RINGS[2].label, s - 1).x"
-          :y="textPos(RINGS[2].label, s - 1).y"
-          text-anchor="middle" dominant-baseline="central"
-          font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
-          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-        >{{ DIM_CHORDS[s - 1] }}</text>
-      </g>
-
       <g v-for="s in 12" :key="'staff-' + s">
         <circle
           :cx="textPos(120 + NOTE_HEADS[s - 1][1] * 8, s - 1).x"
@@ -122,16 +97,46 @@ function textPos(r, i) {
           r="3" fill="#222"
         />
       </g>
+    </g>
 
-      <g v-for="s in 12" :key="'roman-' + s">
-        <text
-          :x="textPos(RINGS[4].label, s - 1).x"
-          :y="textPos(RINGS[4].label, s - 1).y"
-          text-anchor="middle" dominant-baseline="central"
-          font-size="10" font-weight="700" fill="#444"
-          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-        >{{ ROMANS[s - 1] }}</text>
-      </g>
+    <g v-for="s in 12" :key="'major-' + s">
+      <text
+        :x="rotatedTextPos(RINGS[0].label, s - 1, rotation).x"
+        :y="rotatedTextPos(RINGS[0].label, s - 1, rotation).y"
+        text-anchor="middle" dominant-baseline="central"
+        font-size="22" font-weight="700" fill="#fff"
+        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+      >{{ MAJOR_KEYS[s - 1] }}</text>
+    </g>
+
+    <g v-for="s in 12" :key="'minor-' + s">
+      <text
+        :x="rotatedTextPos(RINGS[1].label, s - 1, rotation).x"
+        :y="rotatedTextPos(RINGS[1].label, s - 1, rotation).y"
+        text-anchor="middle" dominant-baseline="central"
+        font-size="14" font-weight="600" fill="rgba(255,255,255,0.85)"
+        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+      >{{ MINOR_KEYS[s - 1] }}</text>
+    </g>
+
+    <g v-for="s in 12" :key="'dim-' + s">
+      <text
+        :x="rotatedTextPos(RINGS[2].label, s - 1, rotation).x"
+        :y="rotatedTextPos(RINGS[2].label, s - 1, rotation).y"
+        text-anchor="middle" dominant-baseline="central"
+        font-size="11" font-weight="500" fill="rgba(255,255,255,0.7)"
+        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+      >{{ DIM_CHORDS[s - 1] }}</text>
+    </g>
+
+    <g v-for="s in 12" :key="'roman-' + s">
+      <text
+        :x="rotatedTextPos(RINGS[4].label, s - 1, rotation).x"
+        :y="rotatedTextPos(RINGS[4].label, s - 1, rotation).y"
+        text-anchor="middle" dominant-baseline="central"
+        font-size="10" font-weight="700" fill="#444"
+        font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+      >{{ ROMANS[s - 1] }}</text>
     </g>
 
     <circle cx="0" cy="0" r="55" fill="#f5f0e8" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />
