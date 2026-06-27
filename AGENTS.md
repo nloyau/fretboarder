@@ -68,6 +68,16 @@ src/
 Actual fret position = `baseFret + frets[i] - 1` (for frets[i] > 0).
 Standard tuning (string 6→1): E2 A2 D3 G3 B3 E4.
 
+## Versioning
+
+Format: `<major>.<minor>.<feature>.<bugfix>` (4 niveaux).
+- **major** : rupture d'API ou refonte majeure
+- **minor** : nouvelle fonctionnalité importante
+- **feature** : ajout ou amélioration mineure
+- **bugfix** : correction de bug
+
+Incrémenter systématiquement à chaque commit. Le tag git correspond à `v<version>`.
+
 ## Conventions
 
 - No comments in code
