@@ -1,21 +1,58 @@
 <script setup>
 import { computed } from 'vue'
+import { NOTES, DIATONIC_INTERVALS, SCALE_TYPES } from '../lib/music'
 
 const props = defineProps({
   selectedKey: { type: String, default: 'C' },
+  scaleType: { type: String, default: 'major' },
 })
 
 const R = 300
 
 const MAJOR_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F']
 
+const ENHARMONIC = { 'C#': 1, Db: 1, 'D#': 3, Eb: 3, 'F#': 6, Gb: 6, 'G#': 8, Ab: 8, 'A#': 10, Bb: 10 }
+
+function noteIndex(name) {
+  const i = NOTES.indexOf(name)
+  return i >= 0 ? i : (ENHARMONIC[name] ?? -1)
+}
+
+function circlePos(name) {
+  const i = noteIndex(name)
+  return i >= 0 ? (i * 7) % 12 : -1
+}
+
+const isMinor = computed(() => {
+  if (props.scaleType === 'natural-minor' || props.scaleType === 'harmonic-minor') return true
+  return props.selectedKey.endsWith('m')
+})
+
+const rootName = computed(() => {
+  return isMinor.value ? props.selectedKey.slice(0, -1) : props.selectedKey
+})
+
 const rotation = computed(() => {
-  const idx = MAJOR_KEYS.indexOf(props.selectedKey)
+  const idx = MAJOR_KEYS.indexOf(rootName.value)
   return idx >= 0 ? -idx * 30 : 0
 })
+
+const degreeMap = computed(() => {
+  const type = isMinor.value ? 'natural-minor' : 'major'
+  const scale = SCALE_TYPES[type]
+  const rootIdx = noteIndex(rootName.value)
+  if (rootIdx < 0) return []
+  const map = new Array(12).fill('')
+  for (let d = 0; d < 7; d++) {
+    const noteIdx = (rootIdx + scale.intervals[d]) % 12
+    const pos = (noteIdx * 7) % 12
+    map[pos] = scale.roman[d]
+  }
+  return map
+})
+
 const MINOR_KEYS = ['Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm']
 const DIM_CHORDS = ['Bdim', 'F#dim', 'C#dim', 'G#dim', 'D#dim', 'A#dim', 'Fdim', 'Cdim', 'Gdim', 'Ddim', 'Adim', 'Edim']
-const ROMANS = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']
 
 const RINGS = [
   { inner: 255, outer: 300, label: 278, fontSize: 22, labelKey: 'major' },
@@ -131,12 +168,13 @@ function rotatedTextPos(r, i, rot) {
 
     <g v-for="s in 12" :key="'roman-' + s">
       <text
+        v-if="degreeMap[s - 1]"
         :x="rotatedTextPos(RINGS[4].label, s - 1, rotation).x"
         :y="rotatedTextPos(RINGS[4].label, s - 1, rotation).y"
         text-anchor="middle" dominant-baseline="central"
         font-size="10" font-weight="700" fill="#444"
         font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-      >{{ ROMANS[s - 1] }}</text>
+      >{{ degreeMap[s - 1] }}</text>
     </g>
 
     <circle cx="0" cy="0" r="55" fill="#f5f0e8" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />

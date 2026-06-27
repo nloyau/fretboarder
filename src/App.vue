@@ -206,6 +206,7 @@ watch(selectedCategory, () => {
         <CircleOfFifths
           v-if="showCircle"
           :selected-key="selectedKey"
+          :scale-type="scaleType"
         />
         <HarmonizationView
           v-else-if="selectedCategory === 'harmonization'"
