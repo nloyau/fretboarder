@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
 import {
   STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
@@ -35,6 +35,16 @@ const props = defineProps({
   cadenceGenre: { type: String, default: 'all' },
   scaleCategory: { type: String, default: 'all' },
 })
+
+const sectionOpen = ref({ selection: true, visualisation: true, outils: true })
+
+function toggleSection(name) {
+  sectionOpen.value[name] = !sectionOpen.value[name]
+}
+
+const isChordMode = computed(() =>
+  props.selectedCategory !== 'diatonic' && props.selectedCategory !== 'harmonization' && props.selectedCategory !== 'cadences'
+)
 
 const emit = defineEmits([
   'select-category',
@@ -145,347 +155,339 @@ function handleViewMode(mode) {
 
 <template>
   <div class="panel">
-    <div class="panel__row">
-      <div class="panel__categories">
-        <button
-          v-for="cat in categoryKeys"
-          :key="cat"
-          class="panel__tab"
-          :class="{ 'panel__tab--active': selectedCategory === cat }"
-          @click="emit('select-category', cat)"
-        >
-          {{ categoryLabels[cat] }}
-        </button>
-      </div>
 
-      <div class="panel__settings">
-        <div class="panel__theme-group">
-          <button
-            v-for="(tLabel, tKey) in themeLabels"
-            :key="tKey"
-            class="panel__theme-btn"
-            :class="{ 'panel__theme-btn--active': theme === tKey }"
-            @click="emit('update:theme', tKey)"
-          >
-            {{ tLabel }}
-          </button>
-        </div>
-
-        <button
-          class="panel__mode-btn"
-          @click="emit('update:display-mode', displayMode === 'note' ? 'function' : 'note')"
-        >
-          {{ displayMode === 'note' ? 'Notes' : 'Fonctions' }}
-        </button>
-
-        <button
-          class="panel__mode-btn"
-          :class="{ 'panel__mode-btn--active': showCircle }"
-          @click="emit('update:show-circle', !showCircle)"
-        >
-          Cercle
-        </button>
-      </div>
+    <!-- Catégories -->
+    <div class="panel__categories">
+      <button
+        v-for="cat in categoryKeys"
+        :key="cat"
+        class="panel__tab"
+        :class="{ 'panel__tab--active': selectedCategory === cat }"
+        @click="emit('select-category', cat)"
+      >
+        {{ categoryLabels[cat] }}
+      </button>
     </div>
 
-    <template v-if="selectedCategory === 'diatonic' || selectedCategory === 'harmonization'">
-      <div class="panel__section">
-        <div class="panel__label">Gamme</div>
-        <div class="panel__keys">
-          <button
-            v-for="note in keys"
-            :key="note"
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedKey === note }"
-            @click="emit('select-key', note)"
-          >
-            {{ note }}
-          </button>
-        </div>
-      </div>
+    <!-- Barre d'outils transverses -->
+    <div class="panel__toolbar">
+      <button
+        class="panel__tb-btn"
+        @click="emit('update:display-mode', displayMode === 'note' ? 'function' : 'note')"
+      >{{ displayMode === 'note' ? 'Notes' : 'Fonctions' }}</button>
+      <button
+        class="panel__tb-btn"
+        :class="{ 'panel__tb-btn--active': showCircle }"
+        @click="emit('update:show-circle', !showCircle)"
+      >Cercle</button>
+      <span class="panel__tb-sep"></span>
+      <button
+        v-for="(tLabel, tKey) in themeLabels"
+        :key="tKey"
+        class="panel__tb-btn panel__tb-btn--sm"
+        :class="{ 'panel__tb-btn--active': theme === tKey }"
+        @click="emit('update:theme', tKey)"
+      >{{ tLabel }}</button>
+    </div>
 
-      <div class="panel__section">
-        <div class="panel__label">Type de gamme</div>
-        <div class="panel__keys">
-          <button
-            v-for="stKey in scaleTypeKeys"
-            :key="stKey"
-            class="panel__key"
-            :class="{ 'panel__key--active': scaleType === stKey }"
-            @click="emit('update:scale-type', stKey)"
-          >
-            {{ SCALE_TYPES[stKey].name }}
-          </button>
-        </div>
+    <!-- ============ SÉLECTION ============ -->
+    <div class="panel__accordion" v-if="isChordMode">
+      <div class="panel__acc-hd" @click="toggleSection('selection')">
+        <span class="panel__acc-ico">🎵</span> Sélection
+        <span class="panel__acc-fl" :class="{ on: sectionOpen.selection }">▶</span>
       </div>
-    </template>
-
-    <template v-if="selectedCategory === 'diatonic'">
-      <div class="panel__section">
-        <div class="panel__label">Accords diatoniques</div>
-        <div class="panel__diatonic">
-          <button
-            v-for="(chord, i) in diatonicChords"
-            :key="i"
-            class="panel__diatonic-chord"
-            :class="{
-              'panel__diatonic-chord--active': selectedDiatonicChordIndex === i,
-              'panel__diatonic-chord--disabled': !chord.hasPositions,
-            }"
-            :disabled="!chord.hasPositions"
-            @click="emit('select-diatonic-chord', chord)"
-          >
-            <span class="panel__diatonic-roman">{{ chord.roman }}</span>
-            <span class="panel__diatonic-name">{{ chord.key }}{{ chord.suffix === 'major' ? '' : ' ' + chord.suffix }}</span>
-          </button>
+      <div class="panel__acc-bd" v-show="sectionOpen.selection">
+        <div class="panel__section">
+          <div class="panel__label">Tonalité</div>
+          <div class="panel__keys">
+            <button
+              v-for="note in keys"
+              :key="note"
+              class="panel__key"
+              :class="{ 'panel__key--active': selectedKey === note }"
+              @click="emit('select-key', note)"
+            >{{ note }}</button>
+          </div>
         </div>
-      </div>
-    </template>
-
-    <template v-if="selectedCategory === 'harmonization'">
-      <div class="panel__section">
-        <div class="panel__label">Degrés — {{ selectedKey }}</div>
-        <div class="panel__legend">
-          <div
-            v-for="d in degreeLegend"
-            :key="d.roman"
-            class="panel__legend-item"
-            :class="{ 'panel__legend-item--disabled': !d.hasPositions }"
-          >
-            <span class="panel__legend-dot" :style="{ background: d.color }"></span>
-            <span class="panel__legend-roman">{{ d.roman }}</span>
-            <span class="panel__legend-name">{{ d.label }}</span>
+        <div class="panel__section">
+          <div class="panel__label">Type d'accord</div>
+          <div class="panel__suffixes">
+            <button
+              v-for="suffix in suffixes"
+              :key="suffix"
+              class="panel__suffix"
+              :class="{ 'panel__suffix--active': selectedSuffix === suffix }"
+              @click="emit('select-suffix', suffix)"
+            >{{ suffix }}</button>
+          </div>
+        </div>
+        <div v-if="totalVoicings > 0" class="panel__section">
+          <div class="panel__voicing-nav">
+            <button
+              class="panel__voicing-btn"
+              :disabled="currentVoicingIndex <= 0"
+              @click="emit('prev-voicing')"
+            >◀</button>
+            <span class="panel__voicing-label">
+              {{ chordName }}<span v-if="cagedShape" class="panel__caged-badge">Forme {{ cagedShape }}</span>
+              — {{ voicingLabel }}
+            </span>
+            <button
+              class="panel__voicing-btn"
+              :disabled="currentVoicingIndex >= totalVoicings - 1"
+              @click="emit('next-voicing')"
+            >▶</button>
           </div>
         </div>
       </div>
-    </template>
+    </div>
 
-    <template v-if="selectedCategory === 'cadences'">
-      <div class="panel__section">
-        <div class="panel__label">Tonalité</div>
-        <div class="panel__keys">
-          <button
-            v-for="note in keys"
-            :key="note"
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedKey === note }"
-            @click="emit('select-key', note)"
-          >
-            {{ note }}
-          </button>
-        </div>
+    <!-- ============ GRILLE HARMONIQUE (diatonique / harmonisation) ============ -->
+    <div class="panel__accordion" v-if="selectedCategory === 'diatonic' || selectedCategory === 'harmonization'">
+      <div class="panel__acc-hd" @click="toggleSection('selection')">
+        <span class="panel__acc-ico">🎵</span> Grille harmonique
+        <span class="panel__acc-fl" :class="{ on: sectionOpen.selection }">▶</span>
       </div>
-
-      <div class="panel__section">
-        <div class="panel__label">Style</div>
-        <div class="panel__keys">
-          <button
-            class="panel__key"
-            :class="{ 'panel__key--active': cadenceGenre === 'all' }"
-            @click="emit('update:cadence-genre', 'all')"
-          >Tous</button>
-          <button
-            v-for="(genre, gid) in CADENCE_GENRES"
-            :key="gid"
-            class="panel__key"
-            :class="{ 'panel__key--active': cadenceGenre === gid }"
-            @click="emit('update:cadence-genre', gid)"
-          >
-            {{ genre.label }}
-          </button>
+      <div class="panel__acc-bd" v-show="sectionOpen.selection">
+        <div class="panel__section">
+          <div class="panel__label">Tonalité</div>
+          <div class="panel__keys">
+            <button
+              v-for="note in keys"
+              :key="note"
+              class="panel__key"
+              :class="{ 'panel__key--active': selectedKey === note }"
+              @click="emit('select-key', note)"
+            >{{ note }}</button>
+          </div>
         </div>
+        <div class="panel__section">
+          <div class="panel__label">Type de gamme</div>
+          <div class="panel__keys">
+            <button
+              v-for="stKey in scaleTypeKeys"
+              :key="stKey"
+              class="panel__key"
+              :class="{ 'panel__key--active': scaleType === stKey }"
+              @click="emit('update:scale-type', stKey)"
+            >{{ SCALE_TYPES[stKey].name }}</button>
+          </div>
+        </div>
+        <template v-if="selectedCategory === 'diatonic'">
+          <div class="panel__section">
+            <div class="panel__label">Accords diatoniques</div>
+            <div class="panel__diatonic">
+              <button
+                v-for="(chord, i) in diatonicChords"
+                :key="i"
+                class="panel__diatonic-chord"
+                :class="{
+                  'panel__diatonic-chord--active': selectedDiatonicChordIndex === i,
+                  'panel__diatonic-chord--disabled': !chord.hasPositions,
+                }"
+                :disabled="!chord.hasPositions"
+                @click="emit('select-diatonic-chord', chord)"
+              >
+                <span class="panel__diatonic-roman">{{ chord.roman }}</span>
+                <span class="panel__diatonic-name">{{ chord.key }}{{ chord.suffix === 'major' ? '' : ' ' + chord.suffix }}</span>
+              </button>
+            </div>
+          </div>
+        </template>
+        <template v-if="selectedCategory === 'harmonization'">
+          <div class="panel__section">
+            <div class="panel__label">Degrés — {{ selectedKey }}</div>
+            <div class="panel__legend">
+              <div
+                v-for="d in degreeLegend"
+                :key="d.roman"
+                class="panel__legend-item"
+                :class="{ 'panel__legend-item--disabled': !d.hasPositions }"
+              >
+                <span class="panel__legend-dot" :style="{ background: d.color }"></span>
+                <span class="panel__legend-roman">{{ d.roman }}</span>
+                <span class="panel__legend-name">{{ d.label }}</span>
+              </div>
+            </div>
+          </div>
+        </template>
       </div>
+    </div>
 
-      <div class="panel__section">
-        <div class="panel__label">Cadence</div>
-        <div class="panel__keys">
-          <button
-            v-for="[pid, pat] in filteredCadences"
-            :key="pid"
-            class="panel__key"
-            :class="{ 'panel__key--active': cadenceId === pid }"
-            @click="emit('select-cadence', pid)"
-          >
-            {{ pat.label }}
-          </button>
-        </div>
+    <!-- ============ CADENCES ============ -->
+    <div class="panel__accordion" v-if="selectedCategory === 'cadences'">
+      <div class="panel__acc-hd panel__acc-hd--open">
+        <span class="panel__acc-ico">🎸</span> Cadences
+        <span class="panel__acc-fl on">▶</span>
       </div>
-
-      <div v-if="cadenceId && cadenceChords.length" class="panel__section">
-        <div class="panel__label">
-          Accords — {{ CADENCE_PATTERNS[cadenceId]?.roman }}
+      <div class="panel__acc-bd">
+        <div class="panel__section">
+          <div class="panel__label">Tonalité</div>
+          <div class="panel__keys">
+            <button
+              v-for="note in keys"
+              :key="note"
+              class="panel__key"
+              :class="{ 'panel__key--active': selectedKey === note }"
+              @click="emit('select-key', note)"
+            >{{ note }}</button>
+          </div>
         </div>
-        <div class="panel__diatonic">
-          <button
-            v-for="(ch, ci) in cadenceChords"
-            :key="ci"
-            class="panel__diatonic-chord"
-            :class="{ 'panel__diatonic-chord--active': cadenceChordIndex === ci }"
-            @click="emit('select-cadence', cadenceId, ci)"
-          >
-            <span class="panel__diatonic-roman">{{ ch.key }}</span>
-            <span class="panel__diatonic-name">{{ ch.suffix === 'major' ? '' : ch.suffix }}</span>
-          </button>
+        <div class="panel__section">
+          <div class="panel__label">Style</div>
+          <div class="panel__keys">
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': cadenceGenre === 'all' }"
+              @click="emit('update:cadence-genre', 'all')"
+            >Tous</button>
+            <button
+              v-for="(genre, gid) in CADENCE_GENRES"
+              :key="gid"
+              class="panel__key"
+              :class="{ 'panel__key--active': cadenceGenre === gid }"
+              @click="emit('update:cadence-genre', gid)"
+            >{{ genre.label }}</button>
+          </div>
         </div>
-      </div>
-    </template>
-
-    <template v-if="selectedCategory !== 'diatonic' && selectedCategory !== 'harmonization' && selectedCategory !== 'cadences'">
-      <div class="panel__section">
-        <div class="panel__label">Tonalité</div>
-        <div class="panel__keys">
-          <button
-            v-for="note in keys"
-            :key="note"
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedKey === note }"
-            @click="emit('select-key', note)"
-          >
-            {{ note }}
-          </button>
+        <div class="panel__section">
+          <div class="panel__label">Cadence</div>
+          <div class="panel__keys">
+            <button
+              v-for="[pid, pat] in filteredCadences"
+              :key="pid"
+              class="panel__key"
+              :class="{ 'panel__key--active': cadenceId === pid }"
+              @click="emit('select-cadence', pid)"
+            >{{ pat.label }}</button>
+          </div>
         </div>
-      </div>
-
-      <div class="panel__section">
-        <div class="panel__label">Type d'accord</div>
-        <div class="panel__suffixes">
-          <button
-            v-for="suffix in suffixes"
-            :key="suffix"
-            class="panel__suffix"
-            :class="{ 'panel__suffix--active': selectedSuffix === suffix }"
-            @click="emit('select-suffix', suffix)"
-          >
-            {{ suffix }}
-          </button>
-        </div>
-      </div>
-
-      <div class="panel__section" v-if="selectedCategory !== 'cadences'">
-        <div class="panel__label">Mode / Gamme</div>
-        <div class="panel__keys">
-          <button
-            class="panel__key"
-            :class="{ 'panel__key--active': scaleCategory === 'all' }"
-            @click="emit('update:scale-category', 'all')"
-          >Tous</button>
-          <button
-            v-for="(cat, cid) in SCALE_CATEGORIES"
-            :key="cid"
-            class="panel__key"
-            :class="{ 'panel__key--active': scaleCategory === cid }"
-            @click="emit('update:scale-category', cid)"
-          >
-            {{ cat.label }}
-          </button>
-        </div>
-        <div class="panel__keys panel__keys--wrap" style="margin-top: 8px">
-          <button
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedMode === '' }"
-            @click="emit('update:selected-mode', '')"
-          >Aucun</button>
-          <button
-            v-for="[skey, s] in filteredScales"
-            :key="skey"
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedMode === skey }"
-            @click="emit('update:selected-mode', skey)"
-          >
-            {{ s.label }}
-          </button>
-        </div>
-      </div>
-    </template>
-
-    <div class="panel__row panel__row--bottom">
-      <div v-if="totalVoicings > 0 && selectedCategory !== 'harmonization' && selectedCategory !== 'cadences'" class="panel__voicing">
-        <button
-          class="panel__voicing-btn"
-          :disabled="currentVoicingIndex <= 0"
-          @click="emit('prev-voicing')"
-        >
-          ◀
-        </button>
-        <span class="panel__voicing-label">
-          {{ chordName }}
-          <span v-if="cagedShape" class="panel__caged-badge">Forme {{ cagedShape }}</span>
-          — {{ voicingLabel }}
-        </span>
-        <button
-          class="panel__voicing-btn"
-          :disabled="currentVoicingIndex >= totalVoicings - 1"
-          @click="emit('next-voicing')"
-        >
-          ▶
-        </button>
-      </div>
-
-      <div class="panel__controls">
-        <div v-if="selectedCategory !== 'harmonization'" class="panel__control-group">
-          <button
-            class="panel__ctrl-btn"
-            :class="{ 'panel__ctrl-btn--active': viewMode === 'position' }"
-            @click="emit('update:view-mode', 'position')"
-          >
-            Position
-          </button>
-          <button
-            class="panel__ctrl-btn"
-            :class="{ 'panel__ctrl-btn--active': viewMode === 'full' }"
-            @click="emit('update:view-mode', 'full')"
-          >
-            Plein manche
-          </button>
-        </div>
-
-        <div class="panel__control-group">
-          <button
-            class="panel__ctrl-btn"
-            :class="{ 'panel__ctrl-btn--active': intervalFilter === 'triad' }"
-            @click="emit('update:interval-filter', 'triad')"
-          >
-            Triade
-          </button>
-          <button
-            class="panel__ctrl-btn"
-            :class="{ 'panel__ctrl-btn--active': intervalFilter === 'tetrad' }"
-            @click="emit('update:interval-filter', 'tetrad')"
-          >
-            Tétrade
-          </button>
-          <button
-            class="panel__ctrl-btn"
-            :class="{ 'panel__ctrl-btn--active': intervalFilter === 'all' }"
-            @click="emit('update:interval-filter', 'all')"
-          >
-            Tout
-          </button>
-        </div>
-
-        <div class="panel__control-group">
-          <button
-            v-for="ss in STRING_SETS"
-            :key="ss.id"
-            class="panel__ctrl-btn panel__ctrl-btn--sm"
-            :class="{ 'panel__ctrl-btn--active': stringSetId === ss.id }"
-            @click="emit('update:string-set-id', ss.id)"
-          >
-            {{ ss.label }}
-          </button>
-        </div>
-
-        <div class="panel__control-group">
-          <button
-            class="panel__ctrl-btn"
-            :class="{ 'panel__ctrl-btn--active': cagedEnabled }"
-            @click="emit('update:caged-enabled', !cagedEnabled)"
-          >
-            CAGED
-          </button>
+        <div v-if="cadenceId && cadenceChords.length" class="panel__section">
+          <div class="panel__label">Accords — {{ CADENCE_PATTERNS[cadenceId]?.roman }}</div>
+          <div class="panel__diatonic">
+            <button
+              v-for="(ch, ci) in cadenceChords"
+              :key="ci"
+              class="panel__diatonic-chord"
+              :class="{ 'panel__diatonic-chord--active': cadenceChordIndex === ci }"
+              @click="emit('select-cadence', cadenceId, ci)"
+            >
+              <span class="panel__diatonic-roman">{{ ch.key }}</span>
+              <span class="panel__diatonic-name">{{ ch.suffix === 'major' ? '' : ch.suffix }}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- ============ AFFICHAGE ============ -->
+    <div class="panel__accordion" v-if="selectedCategory !== 'cadences'">
+      <div class="panel__acc-hd" @click="toggleSection('visualisation')">
+        <span class="panel__acc-ico">🎨</span> Affichage
+        <span class="panel__acc-fl" :class="{ on: sectionOpen.visualisation }">▶</span>
+      </div>
+      <div class="panel__acc-bd" v-show="sectionOpen.visualisation">
+        <div class="panel__section">
+          <div class="panel__label">Vue</div>
+          <div class="panel__keys">
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': viewMode === 'position' }"
+              @click="emit('update:view-mode', 'position')"
+            >Position</button>
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': viewMode === 'full' }"
+              @click="emit('update:view-mode', 'full')"
+            >Plein manche</button>
+          </div>
+        </div>
+        <div class="panel__section">
+          <div class="panel__label">Filtre d'intervalles</div>
+          <div class="panel__keys">
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': intervalFilter === 'triad' }"
+              @click="emit('update:interval-filter', 'triad')"
+            >Triade</button>
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': intervalFilter === 'tetrad' }"
+              @click="emit('update:interval-filter', 'tetrad')"
+            >Tétrade</button>
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': intervalFilter === 'all' }"
+              @click="emit('update:interval-filter', 'all')"
+            >Tout</button>
+          </div>
+        </div>
+        <div class="panel__section">
+          <div class="panel__label">Jeu de cordes</div>
+          <div class="panel__keys">
+            <button
+              v-for="ss in STRING_SETS"
+              :key="ss.id"
+              class="panel__key"
+              :class="{ 'panel__key--active': stringSetId === ss.id }"
+              @click="emit('update:string-set-id', ss.id)"
+            >{{ ss.label }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ OUTILS ============ -->
+    <div class="panel__accordion" v-if="isChordMode">
+      <div class="panel__acc-hd" @click="toggleSection('outils')">
+        <span class="panel__acc-ico">🛠️</span> Outils
+        <span class="panel__acc-fl" :class="{ on: sectionOpen.outils }">▶</span>
+      </div>
+      <div class="panel__acc-bd" v-show="sectionOpen.outils">
+        <div class="panel__section">
+          <div class="panel__label">Mode / Gamme</div>
+          <div class="panel__keys">
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': scaleCategory === 'all' }"
+              @click="emit('update:scale-category', 'all')"
+            >Tous</button>
+            <button
+              v-for="(cat, cid) in SCALE_CATEGORIES"
+              :key="cid"
+              class="panel__key"
+              :class="{ 'panel__key--active': scaleCategory === cid }"
+              @click="emit('update:scale-category', cid)"
+            >{{ cat.label }}</button>
+          </div>
+          <div class="panel__keys panel__keys--wrap" style="margin-top: 8px">
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': selectedMode === '' }"
+              @click="emit('update:selected-mode', '')"
+            >Aucun</button>
+            <button
+              v-for="[skey, s] in filteredScales"
+              :key="skey"
+              class="panel__key"
+              :class="{ 'panel__key--active': selectedMode === skey }"
+              @click="emit('update:selected-mode', skey)"
+            >{{ s.label }}</button>
+          </div>
+        </div>
+        <div class="panel__section">
+          <div class="panel__label">Options</div>
+          <div class="panel__keys">
+            <button
+              class="panel__key"
+              :class="{ 'panel__key--active': cagedEnabled }"
+              @click="emit('update:caged-enabled', !cagedEnabled)"
+            >CAGED</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -494,18 +496,6 @@ function handleViewMode(mode) {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.panel__row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.panel__row--bottom {
-  align-items: center;
 }
 
 .panel__categories {
@@ -536,63 +526,94 @@ function handleViewMode(mode) {
   border-color: var(--tab-active, #3b82f6);
 }
 
-.panel__settings {
+/* Toolbar */
+.panel__toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+  padding: 8px 0;
 }
 
-.panel__theme-group {
-  display: flex;
-  gap: 3px;
-  background: var(--bg-secondary, #1a1a28);
-  border-radius: 6px;
-  padding: 3px;
-}
-
-.panel__theme-btn {
-  padding: 5px 10px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-secondary, #888);
-  font-size: 11px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.panel__theme-btn:hover {
-  color: var(--text-primary, #ccc);
-}
-
-.panel__theme-btn--active {
-  background: var(--suffix-active, #6366f1);
-  color: #fff;
-}
-
-.panel__mode-btn {
-  padding: 5px 12px;
+.panel__tb-btn {
+  padding: 4px 10px;
   border: 1px solid var(--border-color, #444);
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
   color: var(--text-secondary, #aaa);
   font-size: 11px;
   cursor: pointer;
   transition: all 0.15s;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
-.panel__mode-btn:hover {
+.panel__tb-btn:hover {
   background: var(--bg-hover, #2a2a3e);
   color: var(--text-primary, #ddd);
 }
 
-.panel__mode-btn--active {
+.panel__tb-btn--active {
   background: var(--tab-active, #3b82f6);
   color: #fff;
   border-color: var(--tab-active, #3b82f6);
+}
+
+.panel__tb-btn--sm {
+  font-size: 10px;
+  padding: 3px 8px;
+}
+
+.panel__tb-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-color, #333);
+}
+
+/* Accordéon */
+.panel__accordion {
+  margin-bottom: 6px;
+}
+
+.panel__acc-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bg-tertiary, #1e1e2a);
+  border: 1px solid var(--border-color, #333);
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #ccc);
+  transition: background 0.15s;
+}
+
+.panel__acc-hd:hover {
+  background: var(--bg-hover, #2a2a3e);
+}
+
+.panel__acc-ico {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.panel__acc-fl {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-secondary, #666);
+  transition: transform 0.2s;
+}
+
+.panel__acc-fl.on {
+  transform: rotate(90deg);
+}
+
+.panel__acc-bd {
+  padding: 10px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .panel__section {
@@ -609,6 +630,12 @@ function handleViewMode(mode) {
 }
 
 .panel__keys {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.panel__keys--wrap {
   display: flex;
   gap: 3px;
   flex-wrap: wrap;
@@ -751,7 +778,7 @@ function handleViewMode(mode) {
   color: var(--text-secondary, #888);
 }
 
-.panel__voicing {
+.panel__voicing-nav {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -799,45 +826,5 @@ function handleViewMode(mode) {
   padding: 2px 8px;
   border-radius: 4px;
   letter-spacing: 0.3px;
-}
-
-.panel__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.panel__control-group {
-  display: flex;
-  gap: 2px;
-  background: var(--bg-secondary, #1a1a28);
-  border-radius: 6px;
-  padding: 2px;
-}
-
-.panel__ctrl-btn {
-  padding: 5px 10px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-secondary, #888);
-  font-size: 11px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.panel__ctrl-btn:hover {
-  color: var(--text-primary, #ccc);
-}
-
-.panel__ctrl-btn--active {
-  background: var(--tab-active, #3b82f6);
-  color: #fff;
-}
-
-.panel__ctrl-btn--sm {
-  padding: 4px 7px;
-  font-size: 10px;
 }
 </style>
