@@ -33,9 +33,20 @@ const stringSet = computed(() => {
   return found ? found.strings : STRING_SETS[0].strings
 })
 
+const effectiveViewMode = computed(() => {
+  if (selectedCategory.value === 'harmonization') return 'harmonization'
+  return viewMode.value
+})
+
 function selectCategory(category) {
   selectedCategory.value = category
   currentVoicingIndex.value = 0
+  if (category === 'harmonization') {
+    viewMode.value = 'harmonization'
+    intervalFilter.value = 'triad'
+    return
+  }
+  viewMode.value = 'position'
   const suffixes = getSuffixesByCategory(category, selectedKey.value)
   if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
     selectedSuffix.value = suffixes[0]
@@ -45,6 +56,7 @@ function selectCategory(category) {
 function selectKey(key) {
   selectedKey.value = key
   currentVoicingIndex.value = 0
+  if (selectedCategory.value === 'harmonization') return
   const suffixes = getSuffixesByCategory(selectedCategory.value, key)
   if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
     selectedSuffix.value = suffixes[0]
@@ -63,7 +75,7 @@ function selectDiatonicChord(chord) {
 }
 
 watch(selectedCategory, () => {
-  if (selectedCategory.value !== 'diatonic') {
+  if (selectedCategory.value !== 'diatonic' && selectedCategory.value !== 'harmonization') {
     const suffixes = getSuffixesByCategory(selectedCategory.value, selectedKey.value)
     if (suffixes.length > 0 && !suffixes.includes(selectedSuffix.value)) {
       selectedSuffix.value = suffixes[0]
@@ -89,7 +101,7 @@ watch(selectedCategory, () => {
           :selected-diatonic-chord-index="selectedDiatonicChordIndex"
           :theme="theme"
           :display-mode="displayMode"
-          :view-mode="viewMode"
+          :view-mode="effectiveViewMode"
           :interval-filter="intervalFilter"
           :string-set-id="stringSetId"
           @select-category="selectCategory"
@@ -111,7 +123,7 @@ watch(selectedCategory, () => {
           :chord-suffix="selectedSuffix"
           :position="currentPosition"
           :display-mode="displayMode"
-          :view-mode="viewMode"
+          :view-mode="effectiveViewMode"
           :interval-filter="intervalFilter"
           :string-set="stringSet"
         />

@@ -8,8 +8,13 @@ import {
   getChordIntervals,
   filterIntervalsByMode,
   NOTES,
+  ROMAN_NUMERALS,
+  DEGREE_COLORS,
 } from '../lib/music'
+import { useChordData } from '../composables/useChordData'
 import { useFretboardGeometry } from '../composables/useFretboardGeometry'
+
+const { getDiatonicChords } = useChordData()
 
 const props = defineProps({
   chordKey: { type: String, default: '' },
@@ -53,12 +58,8 @@ const positionNotes = computed(() => {
 
     if (fret === -1) {
       items.push({
-        x: -24,
-        y: getStringY(displayIdx),
-        label: 'X',
-        isRoot: false,
-        type: 'muted',
-        interval: -1,
+        x: -24, y: getStringY(displayIdx),
+        label: 'X', isRoot: false, type: 'muted', interval: -1, degree: -1,
       })
     } else if (fret === 0) {
       const noteIdx = getNoteIndex(i, 0)
@@ -67,12 +68,8 @@ const positionNotes = computed(() => {
         ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
       items.push({
-        x: 0,
-        y: y - 22,
-        label,
-        isRoot: noteIdx === rootIndex.value,
-        type: 'open',
-        interval,
+        x: 0, y: y - 22, label,
+        isRoot: noteIdx === rootIndex.value, type: 'open', interval, degree: -1,
       })
     } else {
       const actualFret = pos.baseFret + fret - 1
@@ -83,12 +80,8 @@ const positionNotes = computed(() => {
         ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
       items.push({
-        x,
-        y,
-        label,
-        isRoot: noteIdx === rootIndex.value,
-        type: 'fretted',
-        interval,
+        x, y, label,
+        isRoot: noteIdx === rootIndex.value, type: 'fretted', interval, degree: -1,
       })
     }
   }
@@ -114,28 +107,74 @@ const fullNotes = computed(() => {
       const label = props.displayMode === 'function'
         ? getIntervalLabel(noteIdx, rootIndex.value, props.chordSuffix)
         : NOTES[noteIdx]
-
       const x = f === 0 ? 0 : (fretPositions.value[f - 1] + fretPositions.value[f]) / 2
       items.push({
-        x,
-        y,
-        label,
-        isRoot: interval === 0,
-        type: f === 0 ? 'open' : 'fretted',
-        interval,
+        x, y, label,
+        isRoot: interval === 0, type: f === 0 ? 'open' : 'fretted',
+        interval, degree: -1,
       })
     }
   }
   return items
 })
 
+const harmonizationNotes = computed(() => {
+  if (props.viewMode !== 'harmonization' || !props.chordKey) return []
+  const chords = getDiatonicChords(props.chordKey)
+  const map = new Map()
+
+  for (let d = 0; d < 7; d++) {
+    const chord = chords[d]
+    if (!chord.hasPositions) continue
+    const intervals = filterIntervalsByMode(getChordIntervals(chord.suffix), props.intervalFilter)
+    const degreeRootIdx = NOTES.indexOf(chord.key)
+
+    for (let dbIdx = 0; dbIdx < 6; dbIdx++) {
+      const displayIdx = 5 - dbIdx
+      if (!props.stringSet.includes(displayIdx)) continue
+
+      for (let f = 0; f <= NB_FRETS; f++) {
+        const noteIdx = getNoteIndex(dbIdx, f)
+        const interval = (noteIdx - degreeRootIdx + 12) % 12
+        if (!intervals.includes(interval)) continue
+
+        const key = `${displayIdx}-${f}`
+        if (!map.has(key)) {
+          map.set(key, { displayIdx, f, noteIdx, degrees: [] })
+        }
+        map.get(key).degrees.push(d)
+      }
+    }
+  }
+
+  const items = []
+  for (const { displayIdx, f, noteIdx, degrees } of map.values()) {
+    degrees.sort((a, b) => {
+      const order = [0, 4, 3, 1, 5, 2, 6]
+      return order.indexOf(a) - order.indexOf(b)
+    })
+    const deg = degrees[0]
+    const y = getStringY(displayIdx)
+    const x = f === 0 ? 0 : (fretPositions.value[f - 1] + fretPositions.value[f]) / 2
+    const label = props.displayMode === 'note' ? NOTES[noteIdx] : ROMAN_NUMERALS[deg]
+    items.push({
+      x, y, label,
+      isRoot: false, type: f === 0 ? 'open' : 'fretted',
+      interval: -1, degree: deg,
+    })
+  }
+  return items
+})
+
 const displayNotes = computed(() => {
   if (props.viewMode === 'full') return fullNotes.value
+  if (props.viewMode === 'harmonization') return harmonizationNotes.value
   return positionNotes.value
 })
 
 const noteColor = (note) => {
   if (note.type === 'muted') return ''
+  if (note.degree >= 0) return DEGREE_COLORS[note.degree]
   if (props.displayMode === 'function' && note.interval >= 0) {
     return getIntervalColor(note.interval)
   }
@@ -150,7 +189,7 @@ const barreFret = computed(() => {
 
 watch(() => props.position, () => {
   nextTick(() => {
-    if (props.position && containerRef.value) {
+    if (props.position && containerRef.value && props.viewMode === 'position') {
       const targetFret = Math.max(0, props.position.baseFret - 2)
       const targetX = fretPositions.value[targetFret]
       containerRef.value.scrollLeft = Math.max(0, targetX - 30)

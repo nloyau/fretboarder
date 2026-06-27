@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
-import { STRING_SETS } from '../lib/music'
+import { STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS } from '../lib/music'
 
 const {
   categories,
@@ -40,9 +40,10 @@ const emit = defineEmits([
 
 const categoryLabels = {
   simple: 'Accords simples',
-  diatonic: 'Variante gammes',
   seventh: 'Accords 7e',
   extended: 'Accords enrichis',
+  diatonic: 'Variante gammes',
+  harmonization: 'Harmonisation',
 }
 
 const themeLabels = {
@@ -51,10 +52,10 @@ const themeLabels = {
   metal: 'Métal',
 }
 
-const categoryKeys = Object.keys(categoryLabels)
+const categoryKeys = ['simple', 'seventh', 'extended', 'diatonic', 'harmonization']
 
 const suffixes = computed(() => {
-  if (props.selectedCategory === 'diatonic') return []
+  if (props.selectedCategory === 'diatonic' || props.selectedCategory === 'harmonization') return []
   return getSuffixesByCategory(props.selectedCategory, props.selectedKey)
 })
 
@@ -74,8 +75,15 @@ const chordName = computed(() => {
   return `${props.selectedKey} ${suffixLabel}`
 })
 
-const selectedStringSet = computed(() => {
-  return STRING_SETS.find(s => s.id === props.stringSetId) || STRING_SETS[0]
+const degreeLegend = computed(() => {
+  if (props.selectedCategory !== 'harmonization') return []
+  const chords = getDiatonicChords(props.selectedKey)
+  return chords.map((chord, i) => ({
+    roman: ROMAN_NUMERALS[i],
+    color: DEGREE_COLORS[i],
+    label: `${chord.key}${chord.suffix === 'major' ? '' : ' ' + chord.suffix}`,
+    hasPositions: chord.hasPositions,
+  }))
 })
 </script>
 
@@ -116,39 +124,7 @@ const selectedStringSet = computed(() => {
       </div>
     </div>
 
-    <template v-if="selectedCategory !== 'diatonic'">
-      <div class="panel__section">
-        <div class="panel__label">Tonalité</div>
-        <div class="panel__keys">
-          <button
-            v-for="note in keys"
-            :key="note"
-            class="panel__key"
-            :class="{ 'panel__key--active': selectedKey === note }"
-            @click="emit('select-key', note)"
-          >
-            {{ note }}
-          </button>
-        </div>
-      </div>
-
-      <div class="panel__section">
-        <div class="panel__label">Type d'accord</div>
-        <div class="panel__suffixes">
-          <button
-            v-for="suffix in suffixes"
-            :key="suffix"
-            class="panel__suffix"
-            :class="{ 'panel__suffix--active': selectedSuffix === suffix }"
-            @click="emit('select-suffix', suffix)"
-          >
-            {{ suffix }}
-          </button>
-        </div>
-      </div>
-    </template>
-
-    <template v-else>
+    <template v-if="selectedCategory === 'diatonic'">
       <div class="panel__section">
         <div class="panel__label">Gamme</div>
         <div class="panel__keys">
@@ -185,8 +161,73 @@ const selectedStringSet = computed(() => {
       </div>
     </template>
 
+    <template v-else-if="selectedCategory === 'harmonization'">
+      <div class="panel__section">
+        <div class="panel__label">Gamme</div>
+        <div class="panel__keys">
+          <button
+            v-for="note in keys"
+            :key="note"
+            class="panel__key"
+            :class="{ 'panel__key--active': selectedKey === note }"
+            @click="emit('select-key', note)"
+          >
+            {{ note }}
+          </button>
+        </div>
+      </div>
+
+      <div class="panel__section">
+        <div class="panel__label">Degrés — {{ selectedKey }}</div>
+        <div class="panel__legend">
+          <div
+            v-for="d in degreeLegend"
+            :key="d.roman"
+            class="panel__legend-item"
+            :class="{ 'panel__legend-item--disabled': !d.hasPositions }"
+          >
+            <span class="panel__legend-dot" :style="{ background: d.color }"></span>
+            <span class="panel__legend-roman">{{ d.roman }}</span>
+            <span class="panel__legend-name">{{ d.label }}</span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="panel__section">
+        <div class="panel__label">Tonalité</div>
+        <div class="panel__keys">
+          <button
+            v-for="note in keys"
+            :key="note"
+            class="panel__key"
+            :class="{ 'panel__key--active': selectedKey === note }"
+            @click="emit('select-key', note)"
+          >
+            {{ note }}
+          </button>
+        </div>
+      </div>
+
+      <div class="panel__section">
+        <div class="panel__label">Type d'accord</div>
+        <div class="panel__suffixes">
+          <button
+            v-for="suffix in suffixes"
+            :key="suffix"
+            class="panel__suffix"
+            :class="{ 'panel__suffix--active': selectedSuffix === suffix }"
+            @click="emit('select-suffix', suffix)"
+          >
+            {{ suffix }}
+          </button>
+        </div>
+      </div>
+    </template>
+
     <div class="panel__row panel__row--bottom">
-      <div v-if="totalVoicings > 0" class="panel__voicing">
+      <div v-if="totalVoicings > 0 && selectedCategory !== 'harmonization'" class="panel__voicing">
         <button
           class="panel__voicing-btn"
           :disabled="currentVoicingIndex <= 0"
@@ -205,7 +246,7 @@ const selectedStringSet = computed(() => {
       </div>
 
       <div class="panel__controls">
-        <div class="panel__control-group">
+        <div v-if="selectedCategory !== 'harmonization'" class="panel__control-group">
           <button
             class="panel__ctrl-btn"
             :class="{ 'panel__ctrl-btn--active': viewMode === 'position' }"
@@ -222,7 +263,7 @@ const selectedStringSet = computed(() => {
           </button>
         </div>
 
-        <div v-if="viewMode === 'full'" class="panel__control-group">
+        <div v-if="viewMode !== 'position' || selectedCategory === 'harmonization'" class="panel__control-group">
           <button
             class="panel__ctrl-btn"
             :class="{ 'panel__ctrl-btn--active': intervalFilter === 'triad' }"
@@ -246,7 +287,7 @@ const selectedStringSet = computed(() => {
           </button>
         </div>
 
-        <div v-if="viewMode === 'full'" class="panel__control-group">
+        <div v-if="viewMode !== 'position' || selectedCategory === 'harmonization'" class="panel__control-group">
           <button
             v-for="ss in STRING_SETS"
             :key="ss.id"
@@ -478,6 +519,44 @@ const selectedStringSet = computed(() => {
 .panel__diatonic-name {
   font-size: 10px;
   opacity: 0.85;
+}
+
+.panel__legend {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.panel__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--bg-tertiary, #1e1e2a);
+  border: 1px solid var(--border-color, #333);
+}
+
+.panel__legend-item--disabled {
+  opacity: 0.35;
+}
+
+.panel__legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.panel__legend-roman {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #ccc);
+}
+
+.panel__legend-name {
+  font-size: 10px;
+  color: var(--text-secondary, #888);
 }
 
 .panel__voicing {

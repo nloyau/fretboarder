@@ -100,14 +100,23 @@ export function getChordIntervals(suffix) {
   return CHORD_PATTERNS[suffix] || [0, 4, 7]
 }
 
+export const DEGREE_COLORS = [
+  '#ef4444',
+  '#f97316',
+  '#eab308',
+  '#22c55e',
+  '#3b82f6',
+  '#6366f1',
+  '#a855f7',
+]
+
 export function filterIntervalsByMode(intervals, mode) {
   if (mode === 'all') return [...intervals]
   const keep = { triad: new Set([0]), tetrad: new Set([0]) }
   for (const i of intervals) {
     if ([3, 4].includes(i)) { keep.triad.add(i); keep.tetrad.add(i) }
     if ([6, 7, 8].includes(i)) { keep.triad.add(i); keep.tetrad.add(i) }
-    if ([2, 5, 9].includes(i)) { keep.triad.add(i); keep.tetrad.add(i) }
     if ([10, 11].includes(i)) { keep.tetrad.add(i) }
   }
-  return mode === 'all' ? intervals : [...keep[mode]].sort()
+  return [...keep[mode]].sort()
 }
