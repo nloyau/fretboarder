@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useChordData } from '../composables/useChordData'
 import {
   STRING_SETS, ROMAN_NUMERALS, DEGREE_COLORS, SCALE_TYPES,
-  MODE_LABELS, CADENCE_GENRES, CADENCE_PATTERNS, getCadenceChord,
+  SCALES, SCALE_CATEGORIES, MODE_LABELS, CADENCE_GENRES, CADENCE_PATTERNS, getCadenceChord,
 } from '../lib/music'
 
 const {
@@ -33,6 +33,7 @@ const props = defineProps({
   cadenceId: { type: String, default: '' },
   cadenceChordIndex: { type: Number, default: 0 },
   cadenceGenre: { type: String, default: 'all' },
+  scaleCategory: { type: String, default: 'all' },
 })
 
 const emit = defineEmits([
@@ -52,6 +53,7 @@ const emit = defineEmits([
   'update:show-circle',
   'update:selected-mode',
   'update:cadence-genre',
+  'update:scale-category',
   'select-cadence',
   'prev-cadence-chord',
   'next-cadence-chord',
@@ -108,7 +110,15 @@ const degreeLegend = computed(() => {
 
 const scaleTypeKeys = Object.keys(SCALE_TYPES)
 const modeKeys = Object.keys(MODE_LABELS)
+const scaleCategoryKeys = ['all', ...Object.keys(SCALE_CATEGORIES)]
 const cadenceGenreKeys = Object.keys(CADENCE_GENRES)
+
+const filteredScales = computed(() => {
+  return Object.entries(SCALES).filter(([id, s]) => {
+    if (props.scaleCategory === 'all') return true
+    return s.category === props.scaleCategory
+  })
+})
 
 const filteredCadences = computed(() => {
   return Object.entries(CADENCE_PATTERNS).filter(([id, pat]) => {
@@ -352,21 +362,37 @@ function handleViewMode(mode) {
       </div>
 
       <div class="panel__section" v-if="selectedCategory !== 'cadences'">
-        <div class="panel__label">Mode</div>
+        <div class="panel__label">Mode / Gamme</div>
         <div class="panel__keys">
+          <button
+            class="panel__key"
+            :class="{ 'panel__key--active': scaleCategory === 'all' }"
+            @click="emit('update:scale-category', 'all')"
+          >Tous</button>
+          <button
+            v-for="(cat, cid) in SCALE_CATEGORIES"
+            :key="cid"
+            class="panel__key"
+            :class="{ 'panel__key--active': scaleCategory === cid }"
+            @click="emit('update:scale-category', cid)"
+          >
+            {{ cat.label }}
+          </button>
+        </div>
+        <div class="panel__keys panel__keys--wrap" style="margin-top: 8px">
           <button
             class="panel__key"
             :class="{ 'panel__key--active': selectedMode === '' }"
             @click="emit('update:selected-mode', '')"
           >Aucun</button>
           <button
-            v-for="(mLabel, mKey) in MODE_LABELS"
-            :key="mKey"
+            v-for="[skey, s] in filteredScales"
+            :key="skey"
             class="panel__key"
-            :class="{ 'panel__key--active': selectedMode === mKey }"
-            @click="emit('update:selected-mode', mKey)"
+            :class="{ 'panel__key--active': selectedMode === skey }"
+            @click="emit('update:selected-mode', skey)"
           >
-            {{ mLabel }}
+            {{ s.label }}
           </button>
         </div>
       </div>

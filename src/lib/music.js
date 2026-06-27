@@ -17,25 +17,50 @@ export const DEGREE_COLORS = [
   '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6366f1', '#a855f7',
 ]
 
-export const MODE_INTERVALS = {
-  ionian: [0, 2, 4, 5, 7, 9, 11],
-  dorian: [0, 2, 3, 5, 7, 9, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10],
-  lydian: [0, 2, 4, 6, 7, 9, 11],
-  mixolydian: [0, 2, 4, 5, 7, 9, 10],
-  aeolian: [0, 2, 3, 5, 7, 8, 10],
-  locrian: [0, 1, 3, 5, 6, 8, 10],
+export const SCALE_CATEGORIES = {
+  classical: { label: 'Classiques' },
+  pentatonic: { label: 'Pentatoniques' },
+  modes: { label: 'Modes' },
+  jazz: { label: 'Jazz' },
+  world: { label: 'Musiques du monde' },
 }
 
-export const MODE_LABELS = {
-  ionian: 'Ionien',
-  dorian: 'Dorien',
-  phrygian: 'Phrygien',
-  lydian: 'Lydien',
-  mixolydian: 'Mixolydien',
-  aeolian: 'Éolien',
-  locrian: 'Locrien',
+export const SCALES = {
+  major: { label: 'Majeure', intervals: [0, 2, 4, 5, 7, 9, 11], category: 'classical' },
+  'natural-minor': { label: 'Mineure naturelle', intervals: [0, 2, 3, 5, 7, 8, 10], category: 'classical' },
+  'harmonic-minor': { label: 'Mineure harmonique', intervals: [0, 2, 3, 5, 7, 8, 11], category: 'classical' },
+  'melodic-minor': { label: 'Mineure mélodique', intervals: [0, 2, 3, 5, 7, 9, 11], category: 'classical' },
+  'major-pentatonic': { label: 'Pentatonique majeure', intervals: [0, 2, 4, 7, 9], category: 'pentatonic' },
+  'minor-pentatonic': { label: 'Pentatonique mineure', intervals: [0, 3, 5, 7, 10], category: 'pentatonic' },
+  blues: { label: 'Blues', intervals: [0, 3, 5, 6, 7, 10], category: 'pentatonic' },
+  ionian: { label: 'Ionien', intervals: [0, 2, 4, 5, 7, 9, 11], category: 'modes' },
+  dorian: { label: 'Dorien', intervals: [0, 2, 3, 5, 7, 9, 10], category: 'modes' },
+  phrygian: { label: 'Phrygien', intervals: [0, 1, 3, 5, 7, 8, 10], category: 'modes' },
+  lydian: { label: 'Lydien', intervals: [0, 2, 4, 6, 7, 9, 11], category: 'modes' },
+  mixolydian: { label: 'Mixolydien', intervals: [0, 2, 4, 5, 7, 9, 10], category: 'modes' },
+  aeolian: { label: 'Éolien', intervals: [0, 2, 3, 5, 7, 8, 10], category: 'modes' },
+  locrian: { label: 'Locrien', intervals: [0, 1, 3, 5, 6, 8, 10], category: 'modes' },
+  chromatic: { label: 'Chromatique', intervals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], category: 'jazz' },
+  'whole-tone': { label: 'Tons entiers', intervals: [0, 2, 4, 6, 8, 10], category: 'jazz' },
+  diminished: { label: 'Diminuée (octatonique)', intervals: [0, 1, 3, 4, 6, 7, 9, 10], category: 'jazz' },
+  augmented: { label: 'Augmentée', intervals: [0, 3, 4, 7, 8, 11], category: 'jazz' },
+  'lydian-dominant': { label: 'Lydienne dominante', intervals: [0, 2, 4, 6, 7, 9, 10], category: 'jazz' },
+  altered: { label: 'Altérée (Super Locrien)', intervals: [0, 1, 3, 4, 6, 8, 10], category: 'jazz' },
+  bebop: { label: 'Bebop', intervals: [0, 2, 4, 5, 7, 8, 9, 11], category: 'jazz' },
+  'phrygian-dominant': { label: 'Phrygienne dominante', intervals: [0, 1, 4, 5, 7, 8, 10], category: 'world' },
+  'double-harmonic': { label: 'Double harmonique', intervals: [0, 1, 4, 5, 7, 8, 11], category: 'world' },
+  'hungarian-minor': { label: 'Hongroise mineure', intervals: [0, 2, 3, 6, 7, 8, 11], category: 'world' },
+  hirajoshi: { label: 'Hirajoshi', intervals: [0, 2, 3, 7, 8], category: 'world' },
+  'in-sen': { label: 'In Sen', intervals: [0, 1, 5, 7, 10], category: 'world' },
 }
+
+export const MODE_INTERVALS = Object.fromEntries(
+  Object.entries(SCALES).map(([k, v]) => [k, v.intervals])
+)
+
+export const MODE_LABELS = Object.fromEntries(
+  Object.entries(SCALES).map(([k, v]) => [k, v.label])
+)
 
 export const CADENCE_GENRES = {
   classical: { label: 'Classique' },

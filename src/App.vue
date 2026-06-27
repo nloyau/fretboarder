@@ -31,6 +31,7 @@ const selectedMode = ref('')
 const cadenceId = ref('')
 const cadenceChordIndex = ref(0)
 const cadenceGenre = ref('all')
+const scaleCategory = ref('all')
 
 const cadenceChordKey = computed(() => {
   if (selectedCategory.value !== 'cadences' || !cadenceId.value) return null
@@ -178,7 +179,9 @@ watch(selectedCategory, () => {
           :cadence-id="cadenceId"
           :cadence-chord-index="cadenceChordIndex"
           :cadence-genre="cadenceGenre"
+          :scale-category="scaleCategory"
           @update:cadence-genre="cadenceGenre = $event"
+          @update:scale-category="scaleCategory = $event"
           @select-category="selectCategory"
           @select-key="selectKey"
           @select-suffix="selectSuffix"
