@@ -12,6 +12,8 @@ export const INSTRUMENTS = {
   guitar: { label: 'Guitare', strings: 6, tuning: [4, 9, 2, 7, 11, 4] },
   ukulele: { label: 'Ukulélé', strings: 4, tuning: [7, 0, 4, 9] },
   bass: { label: 'Basse', strings: 4, tuning: [4, 9, 2, 7] },
+  diatonic: { label: 'Hrm. Diat.', holes: 10, type: 'harmonica' },
+  'chromatic-12': { label: 'Hrm. Chrom.', holes: 12, type: 'harmonica' },
 }
 
 export const INTERVAL_COLORS = [

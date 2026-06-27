@@ -3,9 +3,10 @@ import { ref, computed, watch } from 'vue'
 import Fretboard from './components/Fretboard.vue'
 import HarmonizationView from './components/HarmonizationView.vue'
 import CircleOfFifths from './components/CircleOfFifths.vue'
+import HarmonicaView from './components/HarmonicaView.vue'
 import ChordPanel from './components/ChordPanel.vue'
 import { useChordData } from './composables/useChordData'
-import { STRING_SETS, CADENCE_PATTERNS, getCadenceChord, detectCAGEDShape, NOTES } from './lib/music'
+import { INSTRUMENTS, STRING_SETS, CADENCE_PATTERNS, getCadenceChord, detectCAGEDShape, NOTES } from './lib/music'
 
 const { getPositions, getSuffixesByCategory, getDiatonicChords } = useChordData()
 
@@ -90,6 +91,11 @@ const currentPosition = computed(() => {
 const stringSet = computed(() => {
   const found = STRING_SETS.find(s => s.id === stringSetId.value)
   return found ? found.strings : STRING_SETS[0].strings
+})
+
+const isHarmonica = computed(() => {
+  const inst = INSTRUMENTS[instrument.value]
+  return inst?.type === 'harmonica'
 })
 
 const effectiveViewMode = computed(() => {
@@ -185,6 +191,15 @@ watch(selectedCategory, () => {
   }
 })
 
+watch(instrument, (val) => {
+  if (INSTRUMENTS[val]?.type === 'harmonica') {
+    if (selectedCategory.value === 'harmonization') {
+      selectedCategory.value = 'simple'
+    }
+    showCircle.value = false
+  }
+})
+
 watch(
   [instrument, theme, displayMode, viewMode, intervalFilter, stringSetId, scaleType, selectedKey, cagedEnabled],
   savePrefs,
@@ -196,7 +211,7 @@ watch(
   <div class="app" :data-theme="theme">
     <header class="app-header">
       <h1 class="app-title">Fretboarder</h1>
-      <span class="app-version">v1.4.0.0</span>
+      <span class="app-version">v1.4.1.0</span>
     </header>
     <main class="app-main">
       <section class="app-panel">
@@ -252,6 +267,20 @@ watch(
       <section class="app-fretboard">
         <CircleOfFifths
           v-if="showCircle"
+          :selected-key="selectedKey"
+          :scale-type="scaleType"
+        />
+        <HarmonicaView
+          v-else-if="isHarmonica"
+          :instrument="instrument"
+          :chord-key="displayKey"
+          :chord-suffix="displaySuffix"
+          :interval-filter="intervalFilter"
+          :display-mode="displayMode"
+          :scale-mode="selectedMode"
+        />
+        <HarmonizationView
+          v-else-if="selectedCategory === 'harmonization'"
           :selected-key="selectedKey"
           :scale-type="scaleType"
         />

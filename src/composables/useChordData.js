@@ -43,8 +43,8 @@ export function useChordData() {
   function getSuffixesByCategory(category, key, instrument = 'guitar') {
     if (category === 'diatonic') return []
     const data = dbForInstrument(instrument)
-    if (!data) return []
     const suffixes = categories[category] || []
+    if (!data) return suffixes
     if (!key) return suffixes
     return suffixes.filter(s => {
       const chordKey = mapKey(key)
